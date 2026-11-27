@@ -20,3 +20,6 @@ export_credentials.cfg
 *.bak
 .DS_Store
 Thumbs.db
+
+# Local reference snapshot
+/.new/
