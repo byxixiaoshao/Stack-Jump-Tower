@@ -4,6 +4,9 @@
 # 代码由 opencode/big-pickle 生成；项目实际开始开发时间：2026-11-27 00:46（本地时间）。
 extends Node
 
+signal data_changed(data: Dictionary)
+signal run_finished(run: Dictionary)
+
 const RECORD_FILE := "user://run_records.json"
 const VERSION: int = 3
 const MAX_RUNS: int = 20
@@ -59,27 +62,7 @@ func load_data() -> void:
 			if entry is Dictionary:
 				changed = migrate_run(entry) or changed
 	data["version"] = VERSION
-
-	var best_id := String(data.get("best_run_id", ""))
-	var best_found := false
-	var top_score: int = -1
-	var top_id := ""
-	var migrated_list: Variant = data.get("runs", [])
-	if migrated_list is Array:
-		for entry in migrated_list:
-			if not (entry is Dictionary):
-				continue
-			var run: Dictionary = entry
-			var run_id := String(run.get("run_id", ""))
-			var score: int = int(run.get("score", 0))
-			if run_id == best_id:
-				best_found = true
-			if score > top_score:
-				top_score = score
-				top_id = run_id
-	if not best_found:
-		data["best_run_id"] = top_id
-	data["best_score"] = maxi(int(data.get("best_score", 0)), maxi(top_score, 0))
+	_refresh_best_run(data.get("runs", []))
 	if changed:
 		save_data()
 
@@ -107,6 +90,28 @@ func recover_score_value(value: Variant) -> int:
 	return int(value)
 
 
+func _refresh_best_run(runs: Variant) -> void:
+	var preferred_id := String(data.get("best_run_id", ""))
+	var best_id := ""
+	var best_score := -1
+	if runs is Array:
+		for entry in runs:
+			if not (entry is Dictionary):
+				continue
+			var run: Dictionary = entry
+			var run_id := String(run.get("run_id", ""))
+			var score := maxi(int(run.get("score", 0)), 0)
+			if score > best_score or (score == best_score and run_id == preferred_id):
+				best_score = score
+				best_id = run_id
+	if best_score < 0:
+		data["best_score"] = 0
+		data["best_run_id"] = ""
+		return
+	data["best_score"] = best_score
+	data["best_run_id"] = best_id
+
+
 func migrate_run(run: Dictionary) -> bool:
 	var changed := false
 	var source_version: int = int(run.get("version", VERSION))
@@ -131,6 +136,12 @@ func migrate_run(run: Dictionary) -> bool:
 						landing["score"] = recover_score_value(landing_score_value)
 		changed = true
 	run["version"] = VERSION
+	if not run.has("revived"):
+		run["revived"] = false
+		changed = true
+	if not run.has("revive_count"):
+		run["revive_count"] = 0
+		changed = true
 	var count: int = int(run.get("blocks_count", 0))
 	if count <= 0:
 		var blocks_value: Variant = run.get("blocks", [])
@@ -156,6 +167,7 @@ func save_data() -> void:
 		return
 	file.store_string(text)
 	file.close()
+	data_changed.emit(data.duplicate(true))
 
 
 func begin_run(info: Dictionary) -> void:
@@ -165,12 +177,29 @@ func begin_run(info: Dictionary) -> void:
 	current_run["run_id"] = "run_%d_%d" % [stamp, randi() % 100000]
 	current_run["started_at"] = stamp
 	current_run["finished"] = false
+	current_run["revived"] = false
+	current_run["revive_count"] = 0
 	current_run["blocks"] = []
 
 
 func discard_run() -> void:
 	if not current_run.is_empty() and not bool(current_run.get("finished", false)):
 		current_run.clear()
+
+
+func mark_revived() -> void:
+	if current_run.is_empty() or bool(current_run.get("finished", false)):
+		return
+	current_run["revived"] = true
+	current_run["revive_count"] = int(current_run.get("revive_count", 0)) + 1
+
+
+func is_current_revived() -> bool:
+	return bool(current_run.get("revived", false))
+
+
+func get_current_revive_count() -> int:
+	return int(current_run.get("revive_count", 0))
 
 
 func record_block(block: Dictionary) -> void:
@@ -208,13 +237,8 @@ func finish_run(info: Dictionary) -> void:
 	var list: Array = runs
 	list.push_front(current_run.duplicate(true))
 
-	var score: int = maxi(int(current_run.get("score", 0)), 0)
-	var best_score: int = maxi(int(data.get("best_score", 0)), 0)
+	_refresh_best_run(list)
 	var best_id := String(data.get("best_run_id", ""))
-	if score > best_score or best_id.is_empty():
-		data["best_score"] = maxi(best_score, score)
-		best_id = String(current_run.get("run_id", ""))
-		data["best_run_id"] = best_id
 
 	while list.size() > MAX_RUNS:
 		var remove_index: int = -1
@@ -229,7 +253,33 @@ func finish_run(info: Dictionary) -> void:
 
 	data["runs"] = list
 	save_data()
+	run_finished.emit(current_run.duplicate(true))
 	current_run.clear()
+
+
+func export_data() -> Dictionary:
+	return data.duplicate(true)
+
+
+func apply_remote_data(remote: Dictionary) -> void:
+	var merged: Dictionary = {
+		"version": VERSION,
+		"best_score": maxi(int(remote.get("best_score", 0)), 0),
+		"best_run_id": String(remote.get("best_run_id", "")),
+		"runs": [],
+	}
+	var runs: Variant = remote.get("runs", [])
+	if runs is Array:
+		var list: Array = []
+		for entry in runs:
+			if entry is Dictionary:
+				var run: Dictionary = (entry as Dictionary).duplicate(true)
+				migrate_run(run)
+				list.append(run)
+		merged["runs"] = list
+	data = merged
+	_refresh_best_run(data.get("runs", []))
+	save_data()
 
 
 func get_best_score() -> int:
