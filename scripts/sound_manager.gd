@@ -4,11 +4,12 @@
 # 代码由 opencode/big-pickle 生成；项目实际开始开发时间：2026-11-27 00:46（本地时间）。
 extends Node
 
-const MIX_RATE := 22050
 const PLAYER_COUNT := 8
 const BGM_PATH := "res://assets/audio/bgm.ogg"
+const SFX_DIR := "res://assets/audio/sfx"
 const BGM_VOLUME_DB := -14.0
 const MUSIC_CONFIG := "user://music.cfg"
+const SFX_NAMES: Array[String] = ["ui", "skin", "privacy", "charge", "launch", "perfect", "good", "hit", "fail", "pause", "gameover"]
 
 var streams: Dictionary = {}
 var players: Array[AudioStreamPlayer] = []
@@ -18,17 +19,10 @@ var music_enabled: bool = true
 
 func _ready() -> void:
 	load_music_preference()
-	streams["ui"] = make_tone(660.0, 880.0, 0.08, 0.20, 0.0)
-	streams["skin"] = make_chord([784.0, 1046.0], 0.18, 0.18)
-	streams["privacy"] = make_chord([523.0, 659.0, 784.0], 0.22, 0.16)
-	streams["charge"] = make_tone(240.0, 430.0, 0.12, 0.16, 0.0)
-	streams["launch"] = make_tone(320.0, 760.0, 0.18, 0.26, 0.03)
-	streams["perfect"] = make_chord([880.0, 1174.0, 1568.0], 0.30, 0.20)
-	streams["good"] = make_tone(520.0, 620.0, 0.12, 0.17, 0.0)
-	streams["hit"] = make_tone(180.0, 120.0, 0.16, 0.24, 0.08)
-	streams["fail"] = make_tone(220.0, 70.0, 0.42, 0.28, 0.12)
-	streams["pause"] = make_tone(420.0, 300.0, 0.12, 0.16, 0.0)
-	streams["gameover"] = make_chord([440.0, 330.0, 220.0], 0.55, 0.18)
+	for sfx_name in SFX_NAMES:
+		var stream := load(SFX_DIR + "/" + sfx_name + ".ogg")
+		if stream != null:
+			streams[sfx_name] = stream
 	for _i in range(PLAYER_COUNT):
 		var player := AudioStreamPlayer.new()
 		player.bus = "Master"
@@ -93,6 +87,8 @@ func setup_bgm() -> void:
 
 
 func play_bgm() -> void:
+	if not music_enabled:
+		return
 	if bgm_player == null:
 		setup_bgm()
 	if bgm_player != null and not bgm_player.playing:
@@ -120,56 +116,3 @@ func play(sound_name: String, volume_db: float = 0.0, pitch: float = 1.0) -> voi
 		player.pitch_scale = pitch
 		player.play()
 		return
-
-
-func make_tone(start_freq: float, end_freq: float, duration: float, gain: float, noise: float) -> AudioStreamWAV:
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = MIX_RATE
-	stream.stereo = false
-	var data := PackedByteArray()
-	var steps: int = int(float(MIX_RATE) * duration)
-	var phase: float = 0.0
-	for i in range(steps):
-		var u: float = float(i) / float(maxi(steps - 1, 1))
-		var freq: float = lerpf(start_freq, end_freq, u)
-		phase += 6.283185307179586 * freq / float(MIX_RATE)
-		var attack: float = clampf(u / 0.08, 0.0, 1.0)
-		var decay: float = pow(1.0 - u, 2.0)
-		var envelope: float = attack * decay
-		var sample: float = sin(phase) * gain
-		if noise > 0.0:
-			sample += (randf() * 2.0 - 1.0) * noise
-		append_sample(data, sample * envelope)
-	stream.data = data
-	return stream
-
-
-func make_chord(frequencies: Array, duration: float, gain: float) -> AudioStreamWAV:
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = MIX_RATE
-	stream.stereo = false
-	var data := PackedByteArray()
-	var steps: int = int(float(MIX_RATE) * duration)
-	var count: float = maxf(float(frequencies.size()), 1.0)
-	for i in range(steps):
-		var u: float = float(i) / float(maxi(steps - 1, 1))
-		var t: float = float(i) / float(MIX_RATE)
-		var attack: float = clampf(u / 0.06, 0.0, 1.0)
-		var decay: float = pow(1.0 - u, 2.4)
-		var envelope: float = attack * decay
-		var sample: float = 0.0
-		for frequency in frequencies:
-			sample += sin(6.283185307179586 * float(frequency) * t + u * 0.7)
-		append_sample(data, sample / count * gain * envelope)
-	stream.data = data
-	return stream
-
-
-func append_sample(data: PackedByteArray, sample: float) -> void:
-	var word: int = int(clampf(sample, -1.0, 1.0) * 32767.0)
-	if word < 0:
-		word += 65536
-	data.append(word & 0xFF)
-	data.append((word >> 8) & 0xFF)

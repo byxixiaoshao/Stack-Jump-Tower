@@ -19,11 +19,12 @@ SPDX-License-Identifier: CC-BY-NC-SA-4.0
 包括但不限于：
 
 - `assets/audio/bgm.ogg`：由 YuE2 6B 模型生成的 AI 音频；
+- `assets/audio/sfx/*.ogg` 与 `assets/audio/sfx/wav/*.wav`：音效资源，来源待确认；
 - `assets/icons/icon.svg`：应用图标；
 - `assets/shaders/*.gdshader` 与 `assets/shaders/skins/*.gdshader`：着色器源码按 AGPL-3.0-only 处理，不作为 CC 素材；
 - `assets/localization/localization.csv` 及对应 `.translation` 文件：本地化文本与翻译资源；
 - `*.import` 文件及其 Godot 导入产物：上述素材的导入配置与派生资源。
 
-## 后续音效
+## 音效来源
 
-后续音效方案待定。若采用实录音频，将在此文件与 `CREDITS.md` 补充来源/录制者；默认适用 CC BY-NC-SA 4.0，除非另有书面约定。
+音效资源已加入项目，具体来源待确认。确认后将在此文件、`CREDITS.md` 与 `AI_DISCLOSURE.md` 补充模型、作者或第三方来源；当前按 CC BY-NC-SA 4.0 管理。
