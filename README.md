@@ -1,0 +1,81 @@
+# 跳跃堆塔 / Stack Jump
+
+一个用 Godot 4.7 制作的 3D 堆塔小游戏：长按蓄力、松手发射方块，方块落在平台上时重叠部分会被裁切；完美命中保持尺寸并累积连击加分。
+
+本仓库为 **Game Off 2026** 参赛源码仓库。主题：**SHIFT**。
+
+实际开始开发时间：**2026 年 11 月 27 日 00:46**（本地时间）。Git 仓库于同日稍后初始化；提交历史按真实时间记录，不伪造早期提交。
+
+> 许可：源码（GDScript、着色器、场景与配置）采用 **AGPL-3.0-only**；游戏素材采用 **CC BY-NC-SA 4.0**（非商业）。详见 [LICENSE](LICENSE)、[LICENSE-ASSETS.txt](LICENSE-ASSETS.txt) 与 [assets/ASSET_LICENSE.md](assets/ASSET_LICENSE.md)。
+
+> AI 披露：代码由 opencode 的 **Big Pickle** 模型生成；BGM 使用 **YuE2 6B** 模型生成；后续音效方案待定。详见 [AI_DISCLOSURE.md](AI_DISCLOSURE.md)。
+
+## 主题解读：SHIFT
+
+- **Shift mode**：日间 / 暗夜模式切换，视角、配色、雾色和 UI 一起变化。
+- **Shift skin**：15 套方块皮肤，可在主菜单预览并应用。
+- **Shift perspective**：回放模式支持上下平移和左右环绕观察堆塔。
+- **Shift position**：发射、落点、裁切、塔层偏移都围绕“位置变化”展开。
+- **Shift state**：蓄力条常驻显示，状态变化始终可读。
+
+## 玩法
+
+- 主菜单点击 `PLAY` 开始。
+- 长按屏幕蓄力，松手发射方块。
+- 方块落到平台后，重叠部分会被裁切。
+- 完美命中保持完整尺寸并获得连击加分。
+- 顶部 `PAUSE` 可暂停、重试或返回主菜单。
+- 主菜单 `SKIN` 可选择皮肤：单击是预览，按 `APPLY` 才真正应用。
+- 主菜单 `HISTORY` 可查看历史成绩和最佳回放。
+
+## 操作
+
+| 场景 | 操作 |
+| --- | --- |
+| 游戏中 | 长按蓄力，松手发射 |
+| 回放中 | 上下滑动平移，左右滑动旋转，`Esc` 返回 |
+| 主菜单 | 点击按钮切换语言、皮肤、音乐、昼夜模式、隐私设置 |
+
+## 技术信息
+
+- 引擎：Godot 4.7
+- 渲染方式：GL Compatibility
+- 主要语言：GDScript、Godot Shader Language
+- 目标平台：Android；也支持 Godot 桌面运行调试
+- 本地化：简体中文 / 英文
+
+## 目录结构
+
+- `scripts/`：游戏逻辑、UI、皮肤管理、历史记录、回放、背景塔等。
+- `scenes/`：主菜单与游戏场景。
+- `assets/shaders/`：皮肤、雾、背景、落地闪光、碎块淡出着色器。
+- `assets/audio/`：背景音乐；后续音效待定。
+- `assets/localization/`：本地化 CSV 与翻译资源。
+- `assets/icons/`：应用图标。
+- `DEVELOPMENT.md`：开发内容与时间线说明。
+- `THIRD_PARTY.md`：第三方与开源组件说明。
+- `AI_DISCLOSURE.md`：AI 辅助开发披露。
+- `SUBMISSION_CHECKLIST.md`：提交前检查清单。
+
+## 许可与使用限制
+
+源码采用 **GNU Affero General Public License v3.0 only**，完整文本见 [LICENSE](LICENSE)。
+
+游戏素材采用 **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International**，完整法律文本见 [LICENSE-ASSETS.txt](LICENSE-ASSETS.txt)，项目内摘要见 [assets/ASSET_LICENSE.md](assets/ASSET_LICENSE.md)。
+
+本项目不再使用自定义许可。第三方组件说明见 [THIRD_PARTY.md](THIRD_PARTY.md)。
+
+完整说明见：
+
+- [LICENSE](LICENSE)
+- [LICENSE-ASSETS.txt](LICENSE-ASSETS.txt)
+- [assets/ASSET_LICENSE.md](assets/ASSET_LICENSE.md)
+- [CREDITS.md](CREDITS.md)
+- [THIRD_PARTY.md](THIRD_PARTY.md)
+- [AI_DISCLOSURE.md](AI_DISCLOSURE.md)
+
+## Game Off 2026
+
+- 主题页：https://github.blog/open-source/gaming/game-off-2026-the-theme-is-shift/
+- 提交页：https://itch.io/jam/game-off-2026
+- 截止：2026-12-01 13:37 PST（北京时间 2026-12-02 05:37）

@@ -1,0 +1,26 @@
+# AI 辅助开发披露 / AI Disclosure
+
+本文件用于 Game Off 2026 提交披露。
+
+本项目实际开始开发时间：2026 年 11 月 27 日 00:46（本地时间）。
+
+## 代码
+
+本项目代码由 opencode 的 **Big Pickle** 模型生成，模型 ID：`opencode/big-pickle`。生成范围包括：
+
+- GDScript 逻辑、重构与排错；
+- Godot Shader Language 着色器设计、重写与编译错误修复；
+- 场景结构、UI 布局、静态检查脚本与开发流程整理；
+- README、LICENSE、提交清单等文档整理。
+
+## 音频
+
+- `assets/audio/bgm.ogg`：由 **YuE2 6B** 模型生成的 AI 音频。
+- 后续音效：开发过程中待定；如改为实录音频，将在 `CREDITS.md` 标注来源或录制者，并适用项目素材许可 `CC BY-NC-SA-4.0`。
+
+## 图像与其他素材
+
+- `assets/icons/icon.svg` 与其他非音频素材的来源见 `CREDITS.md`。
+- 后续如新增 AI 生成素材或第三方素材，将在本文件和 `CREDITS.md` 补充具体来源、工具与用途。
+
+AI 仅作为辅助工具使用，项目最终内容、取舍与提交由作者负责。

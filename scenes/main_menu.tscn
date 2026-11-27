@@ -1,0 +1,711 @@
+; SPDX-License-Identifier: AGPL-3.0-only
+; Copyright (C) 2026 跳跃堆塔项目作者
+; 本程序为自由软件：可依据 AGPL-3.0 再分发与修改；详见 LICENSE。
+; 代码由 opencode/big-pickle 生成；项目实际开始开发时间：2026-11-27 00:46（本地时间）。
+; 版权所有 © 2026 跳跃堆塔项目作者。保留所有权利。
+; 项目实际开始开发时间：2026-11-27 00:46（本地时间）。
+; 未经书面许可禁止商用、再分发、改编或提取素材；详见 LICENSE 与 assets/ASSET_LICENSE.md。
+[gd_scene format=3 uid="uid://br7jf3eaq2m1a"]
+
+[ext_resource type="Script" uid="uid://bd8kq2r7m4x1s" path="res://scripts/main_menu.gd" id="1_06t4h"]
+[ext_resource type="Shader" uid="uid://cy0nu2h447n48" path="res://assets/shaders/menu_background.gdshader" id="2_bg_shader"]
+
+[sub_resource type="ShaderMaterial" id="bg_material"]
+shader = ExtResource("2_bg_shader")
+shader_parameter/speed = 0.32
+shader_parameter/base_color = Color(0.95, 0.96, 0.95, 1)
+shader_parameter/gradient_bottom = Color(0.88, 0.9, 0.9, 1)
+shader_parameter/paper_color = Color(1, 1, 0.99, 0.3)
+shader_parameter/mint_color = Color(0.36, 0.64, 0.61, 0.2)
+shader_parameter/ink_color = Color(0.16, 0.19, 0.2, 0.07)
+shader_parameter/softness = 0.006
+
+[sub_resource type="StyleBoxFlat" id="play_normal"]
+bg_color = Color(0.36, 0.64, 0.61, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="play_pressed"]
+bg_color = Color(0.29, 0.54, 0.52, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="play_hover"]
+bg_color = Color(0.43, 0.71, 0.68, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxEmpty" id="focus_empty"]
+
+[sub_resource type="StyleBoxFlat" id="guide_normal"]
+bg_color = Color(0.78, 0.82, 0.81, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="guide_pressed"]
+bg_color = Color(0.69, 0.74, 0.73, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="guide_hover"]
+bg_color = Color(0.84, 0.87, 0.86, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="lang_normal"]
+bg_color = Color(0.91, 0.93, 0.92, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.77, 0.76, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="lang_pressed"]
+bg_color = Color(0.84, 0.88, 0.87, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.36, 0.64, 0.61, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="lang_hover"]
+bg_color = Color(0.96, 0.97, 0.96, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.36, 0.64, 0.61, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="guide_panel_style"]
+content_margin_left = 26.0
+content_margin_top = 26.0
+content_margin_right = 26.0
+content_margin_bottom = 26.0
+bg_color = Color(0.98, 0.98, 0.97, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.8, 0.84, 0.83, 1)
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_right = 26
+corner_radius_bottom_left = 26
+
+[sub_resource type="BoxMesh" id="preview_box"]
+size = Vector3(2.4, 0.6, 2.4)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_g7b7a"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_gyc6d"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_6qx4q"]
+
+[node name="MainMenu" type="Control" unique_id=2072969640]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_06t4h")
+
+[node name="Background" type="ColorRect" parent="." unique_id=1558479699]
+material = SubResource("bg_material")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.95, 0.96, 0.95, 1)
+
+[node name="Title" type="Label" parent="." unique_id=1206994938]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -230.0
+offset_top = -386.0
+offset_right = 230.0
+offset_bottom = -278.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 62
+text = "STACK
+JUMP"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PlayButton" type="Button" parent="." unique_id=1660287109]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -140.0
+offset_top = 44.0
+offset_right = 140.0
+offset_bottom = 116.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.95, 0.97, 0.96, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("play_normal")
+theme_override_styles/pressed = SubResource("play_pressed")
+theme_override_styles/hover = SubResource("play_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "PLAY"
+
+[node name="SkinButton" type="Button" parent="." unique_id=1885310927]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -140.0
+offset_top = 266.0
+offset_right = 140.0
+offset_bottom = 320.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
+theme_override_colors/font_pressed_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("guide_normal")
+theme_override_styles/pressed = SubResource("guide_pressed")
+theme_override_styles/hover = SubResource("guide_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "SKIN"
+
+[node name="HistoryButton" type="Button" parent="." unique_id=1794870445]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -140.0
+offset_top = 330.0
+offset_right = 140.0
+offset_bottom = 384.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
+theme_override_colors/font_pressed_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("guide_normal")
+theme_override_styles/pressed = SubResource("guide_pressed")
+theme_override_styles/hover = SubResource("guide_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "HISTORY"
+
+[node name="LanguageButton" type="Button" parent="." unique_id=78271476]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -168.0
+offset_top = 32.0
+offset_right = -32.0
+offset_bottom = 76.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.24, 0.28, 0.28, 1)
+theme_override_colors/font_pressed_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_colors/font_hover_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("lang_normal")
+theme_override_styles/pressed = SubResource("lang_pressed")
+theme_override_styles/hover = SubResource("lang_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "中文"
+
+[node name="PrivacyButton" type="Button" parent="." unique_id=709619632]
+layout_mode = 1
+offset_left = 32.0
+offset_top = 32.0
+offset_right = 132.0
+offset_bottom = 76.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.24, 0.28, 0.28, 1)
+theme_override_colors/font_pressed_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_colors/font_hover_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("lang_normal")
+theme_override_styles/pressed = SubResource("lang_pressed")
+theme_override_styles/hover = SubResource("lang_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "PRIVACY"
+
+[node name="MusicButton" type="Button" parent="." unique_id=1156727528]
+layout_mode = 1
+offset_left = 144.0
+offset_top = 32.0
+offset_right = 244.0
+offset_bottom = 76.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.24, 0.28, 0.28, 1)
+theme_override_colors/font_pressed_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_colors/font_hover_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("lang_normal")
+theme_override_styles/pressed = SubResource("lang_pressed")
+theme_override_styles/hover = SubResource("lang_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "MUSIC: ON"
+
+[node name="ThemeButton" type="Button" parent="." unique_id=240933042]
+layout_mode = 1
+offset_left = 256.0
+offset_top = 32.0
+offset_right = 388.0
+offset_bottom = 76.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.24, 0.28, 0.28, 1)
+theme_override_colors/font_pressed_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_colors/font_hover_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("lang_normal")
+theme_override_styles/pressed = SubResource("lang_pressed")
+theme_override_styles/hover = SubResource("lang_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "MODE: DAY"
+
+[node name="PopupDim" type="ColorRect" parent="." unique_id=1606878205]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.1, 0.1, 0.55)
+
+[node name="SkinPopup" type="Panel" parent="." unique_id=1063971000]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -350.0
+offset_top = -430.0
+offset_right = 350.0
+offset_bottom = 430.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("guide_panel_style")
+
+[node name="MainVBox" type="VBoxContainer" parent="SkinPopup"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 16.0
+offset_right = -20.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="HeaderHBox" type="HBoxContainer" parent="SkinPopup/MainVBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 52)
+
+[node name="Title" type="Label" parent="SkinPopup/MainVBox/HeaderHBox" unique_id=38226003]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+text = "SELECT BLOCK SKIN"
+
+[node name="CloseButton" type="Button" parent="SkinPopup/MainVBox/HeaderHBox" unique_id=1162582432]
+custom_minimum_size = Vector2(90, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
+theme_override_colors/font_pressed_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("lang_normal")
+theme_override_styles/pressed = SubResource("lang_pressed")
+theme_override_styles/hover = SubResource("lang_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "CLOSE"
+
+[node name="PreviewHBox" type="HBoxContainer" parent="SkinPopup/MainVBox"]
+custom_minimum_size = Vector2(0, 180)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="BaseSlot" type="VBoxContainer" parent="SkinPopup/MainVBox/PreviewHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BaseViewport" type="SubViewport" parent="SkinPopup/MainVBox/PreviewHBox/BaseSlot"]
+size = Vector2i(180, 140)
+transparent_bg = true
+
+[node name="BaseCamera" type="Camera3D" parent="SkinPopup/MainVBox/PreviewHBox/BaseSlot/BaseViewport"]
+current = true
+fov = 35.0
+
+[node name="BaseMesh" type="MeshInstance3D" parent="SkinPopup/MainVBox/PreviewHBox/BaseSlot/BaseViewport"]
+mesh = SubResource("preview_box")
+scale = Vector3(1.0, 0.55, 1.0)
+
+[node name="BaseTexture" type="TextureRect" parent="SkinPopup/MainVBox/PreviewHBox/BaseSlot"]
+expand_mode = 1
+stretch_mode = 5
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="BaseLabel" type="Label" parent="SkinPopup/MainVBox/PreviewHBox/BaseSlot"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "BASE"
+horizontal_alignment = 1
+
+[node name="BlockSlot" type="VBoxContainer" parent="SkinPopup/MainVBox/PreviewHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BlockViewport" type="SubViewport" parent="SkinPopup/MainVBox/PreviewHBox/BlockSlot"]
+size = Vector2i(180, 140)
+transparent_bg = true
+
+[node name="BlockCamera" type="Camera3D" parent="SkinPopup/MainVBox/PreviewHBox/BlockSlot/BlockViewport"]
+current = true
+fov = 35.0
+
+[node name="BlockMesh" type="MeshInstance3D" parent="SkinPopup/MainVBox/PreviewHBox/BlockSlot/BlockViewport"]
+mesh = SubResource("preview_box")
+
+[node name="BlockTexture" type="TextureRect" parent="SkinPopup/MainVBox/PreviewHBox/BlockSlot"]
+expand_mode = 1
+stretch_mode = 5
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="BlockLabel" type="Label" parent="SkinPopup/MainVBox/PreviewHBox/BlockSlot"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "BLOCK"
+horizontal_alignment = 1
+
+[node name="TowerSlot" type="VBoxContainer" parent="SkinPopup/MainVBox/PreviewHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TowerViewport" type="SubViewport" parent="SkinPopup/MainVBox/PreviewHBox/TowerSlot"]
+size = Vector2i(180, 140)
+transparent_bg = true
+
+[node name="TowerCamera" type="Camera3D" parent="SkinPopup/MainVBox/PreviewHBox/TowerSlot/TowerViewport"]
+current = true
+fov = 35.0
+
+[node name="TowerMesh" type="MeshInstance3D" parent="SkinPopup/MainVBox/PreviewHBox/TowerSlot/TowerViewport"]
+mesh = SubResource("preview_box")
+scale = Vector3(1.0, 2.0, 1.0)
+
+[node name="TowerTexture" type="TextureRect" parent="SkinPopup/MainVBox/PreviewHBox/TowerSlot"]
+expand_mode = 1
+stretch_mode = 5
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="TowerLabel" type="Label" parent="SkinPopup/MainVBox/PreviewHBox/TowerSlot"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "TOWER"
+horizontal_alignment = 1
+
+[node name="ApplyButton" type="Button" parent="SkinPopup/MainVBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
+theme_override_colors/font_pressed_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("guide_normal")
+theme_override_styles/pressed = SubResource("guide_pressed")
+theme_override_styles/hover = SubResource("guide_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "APPLY"
+
+[node name="SkinGrid" type="GridContainer" parent="SkinPopup/MainVBox" unique_id=614254725]
+layout_mode = 2
+columns = 3
+size_flags_vertical = 3
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+
+[node name="PagerHBox" type="HBoxContainer" parent="SkinPopup/MainVBox"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="PrevButton" type="Button" parent="SkinPopup/MainVBox/PagerHBox"]
+custom_minimum_size = Vector2(64, 36)
+layout_mode = 2
+theme_override_styles/normal = SubResource("lang_normal")
+theme_override_styles/pressed = SubResource("lang_pressed")
+theme_override_styles/hover = SubResource("lang_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "<"
+
+[node name="PageLabel" type="Label" parent="SkinPopup/MainVBox/PagerHBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "1 / 1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextButton" type="Button" parent="SkinPopup/MainVBox/PagerHBox"]
+custom_minimum_size = Vector2(64, 36)
+layout_mode = 2
+theme_override_styles/normal = SubResource("lang_normal")
+theme_override_styles/pressed = SubResource("lang_pressed")
+theme_override_styles/hover = SubResource("lang_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = ">"
+
+[node name="FlashOverlay" type="ColorRect" parent="." unique_id=404110583]
+visible = false
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PrivacyPopup" type="Panel" parent="." unique_id=492935575]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -430.0
+offset_right = 300.0
+offset_bottom = 430.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("guide_panel_style")
+
+[node name="Body" type="Label" parent="PrivacyPopup" unique_id=1760561491]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 26.0
+offset_right = -28.0
+offset_bottom = -112.0
+theme_override_colors/font_color = Color(0.28, 0.32, 0.33, 1)
+theme_override_font_sizes/font_size = 17
+autowrap_mode = 3
+
+[node name="AcceptButton" type="Button" parent="PrivacyPopup" unique_id=270764003]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -230.0
+offset_top = -100.0
+offset_right = -12.0
+offset_bottom = -32.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("play_normal")
+theme_override_styles/pressed = SubResource("play_pressed")
+theme_override_styles/hover = SubResource("play_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "ACCEPT"
+
+[node name="DeclineButton" type="Button" parent="PrivacyPopup" unique_id=1064931065]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -100.0
+offset_right = 230.0
+offset_bottom = -32.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_colors/font_pressed_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("guide_normal")
+theme_override_styles/pressed = SubResource("guide_pressed")
+theme_override_styles/hover = SubResource("guide_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "DECLINE"
+
+[node name="HistoryPopup" type="Panel" parent="." unique_id=220980974]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -510.0
+offset_right = 320.0
+offset_bottom = 500.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("guide_panel_style")
+
+[node name="Title" type="Label" parent="HistoryPopup" unique_id=1066220491]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 24.0
+offset_right = -112.0
+offset_bottom = 74.0
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 26
+text = "HISTORY"
+
+[node name="BestRunButton" type="Button" parent="HistoryPopup" unique_id=205918574]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 116.0
+offset_right = -24.0
+offset_bottom = 184.0
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_colors/font_pressed_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("guide_normal")
+theme_override_styles/pressed = SubResource("guide_pressed")
+theme_override_styles/hover = SubResource("guide_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+
+[node name="CloseButton" type="Button" parent="HistoryPopup" unique_id=108613622]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -92.0
+offset_top = 22.0
+offset_right = -24.0
+offset_bottom = 70.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
+theme_override_colors/font_pressed_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("lang_normal")
+theme_override_styles/pressed = SubResource("lang_pressed")
+theme_override_styles/hover = SubResource("lang_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "CLOSE"
+
+[node name="HistoryScroll" type="ScrollContainer" parent="HistoryPopup" unique_id=874512306]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 204.0
+offset_right = -24.0
+offset_bottom = -108.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="HistoryRows" type="VBoxContainer" parent="HistoryPopup/HistoryScroll" unique_id=1494575334]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="HistoryNav" type="HBoxContainer" parent="HistoryPopup" unique_id=1004635340]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -78.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 26
+alignment = 1
+
+[node name="HistoryPrev" type="Button" parent="HistoryPopup/HistoryNav" unique_id=728738318]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.43982658, 0.4398266, 0.43982655, 1)
+theme_override_font_sizes/font_size = 36
+theme_override_styles/normal = SubResource("StyleBoxEmpty_g7b7a")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_gyc6d")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_6qx4q")
+text = "◀"
+
+[node name="HistoryPageLabel" type="Label" parent="HistoryPopup/HistoryNav" unique_id=147246765]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.43982658, 0.4398266, 0.43982655, 1)
+theme_override_font_sizes/font_size = 34
+text = "1/1"
+
+[node name="HistoryNext" type="Button" parent="HistoryPopup/HistoryNav" unique_id=1479260757]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.43982658, 0.4398266, 0.43982655, 1)
+theme_override_font_sizes/font_size = 36
+theme_override_styles/normal = SubResource("StyleBoxEmpty_g7b7a")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_gyc6d")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_6qx4q")
+text = "▶"

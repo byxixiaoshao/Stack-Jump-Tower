@@ -1,0 +1,22 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+/output/
+
+# Build artifacts and credentials
+*.apk
+*.aab
+*.keystore
+*.jks
+*.aar
+*.jar
+*.binary
+*.sparsepck
+*.dat
+export_credentials.cfg
+
+# Editor and OS noise
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db

@@ -1,0 +1,27 @@
+# Normalize EOL for all files that Git considers text files.
+* text=auto eol=lf
+
+# Godot text sources
+*.gd text eol=lf
+*.gdshader text eol=lf
+*.tscn text eol=lf
+*.tres text eol=lf
+*.godot text eol=lf
+*.cfg text eol=lf
+*.csv text eol=lf
+*.svg text eol=lf
+*.uid text eol=lf
+
+# Binary assets and generated resources
+*.ogg binary
+*.webp binary
+*.translation binary
+*.ctex binary
+*.apk binary
+*.aar binary
+*.jar binary
+*.keystore binary
+*.jks binary
+*.binary binary
+*.sparsepck binary
+*.dat binary

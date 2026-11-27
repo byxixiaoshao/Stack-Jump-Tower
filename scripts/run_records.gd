@@ -1,0 +1,293 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 跳跃堆塔项目作者
+# 本程序为自由软件：可依据 AGPL-3.0 再分发与修改；详见 LICENSE。
+# 代码由 opencode/big-pickle 生成；项目实际开始开发时间：2026-11-27 00:46（本地时间）。
+# 版权所有 © 2026 跳跃堆塔项目作者。保留所有权利。
+# 项目实际开始开发时间：2026-11-27 00:46（本地时间）。
+# 未经书面许可禁止商用、再分发、改编或提取素材；详见 LICENSE 与 assets/ASSET_LICENSE.md。
+extends Node
+
+const RECORD_FILE := "user://run_records.json"
+const VERSION: int = 3
+const MAX_RUNS: int = 20
+const MAX_BLOCKS: int = 80
+const SCORE_RECOVERY_FACTOR: float = 100.0
+const RATING_BLOCK_REFERENCE: float = 25.0
+const RATING_TIME_REFERENCE: float = 60.0
+const RATING_SCALE: float = 100.0
+
+var data: Dictionary = {}
+var current_run: Dictionary = {}
+var selected_run_id: String = ""
+var replay_run_id: String = ""
+
+
+func _ready() -> void:
+	load_data()
+
+
+func load_data() -> void:
+	data = {
+		"version": VERSION,
+		"best_score": 0,
+		"best_run_id": "",
+		"runs": []
+	}
+	if not FileAccess.file_exists(RECORD_FILE):
+		return
+	var file := FileAccess.open(RECORD_FILE, FileAccess.READ)
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not (parsed is Dictionary):
+		return
+	var loaded: Dictionary = parsed
+	var loaded_version: int = int(loaded.get("version", VERSION))
+	data["version"] = loaded_version
+	var loaded_best_value: Variant = loaded.get("best_score", 0)
+	var loaded_best: float = float(loaded_best_value)
+	if loaded_version < VERSION and loaded_best_value is float:
+		loaded_best = float(int(round(loaded_best * SCORE_RECOVERY_FACTOR)))
+	data["best_score"] = maxi(int(loaded_best), 0)
+	data["best_run_id"] = String(loaded.get("best_run_id", ""))
+	var runs: Variant = loaded.get("runs", [])
+	if runs is Array:
+		data["runs"] = runs
+
+	var changed := false
+	var run_list: Variant = data.get("runs", [])
+	if run_list is Array:
+		for entry in run_list:
+			if entry is Dictionary:
+				changed = migrate_run(entry) or changed
+	data["version"] = VERSION
+
+	var best_id := String(data.get("best_run_id", ""))
+	var best_found := false
+	var top_score: int = -1
+	var top_id := ""
+	var migrated_list: Variant = data.get("runs", [])
+	if migrated_list is Array:
+		for entry in migrated_list:
+			if not (entry is Dictionary):
+				continue
+			var run: Dictionary = entry
+			var run_id := String(run.get("run_id", ""))
+			var score: int = int(run.get("score", 0))
+			if run_id == best_id:
+				best_found = true
+			if score > top_score:
+				top_score = score
+				top_id = run_id
+	if not best_found:
+		data["best_run_id"] = top_id
+	data["best_score"] = maxi(int(data.get("best_score", 0)), maxi(top_score, 0))
+	if changed:
+		save_data()
+
+
+func calculate_rating(score: int, blocks_count: int, duration_ms: int) -> int:
+	var safe_score: float = maxf(float(score), 0.0)
+	var score_pressure: float = log(1.0 + safe_score)
+	var block_factor: float = clampf(
+		pow(RATING_BLOCK_REFERENCE / maxf(float(blocks_count), 1.0), 0.20),
+		0.80,
+		1.25
+	)
+	var time_seconds: float = maxf(float(duration_ms) / 1000.0, 1.0)
+	var time_factor: float = clampf(
+		pow(RATING_TIME_REFERENCE / time_seconds, 0.15),
+		0.80,
+		1.25
+	)
+	return int(round(RATING_SCALE * score_pressure * score_pressure * block_factor * time_factor))
+
+
+func recover_score_value(value: Variant) -> int:
+	if value is float:
+		return int(round(float(value) * SCORE_RECOVERY_FACTOR))
+	return int(value)
+
+
+func migrate_run(run: Dictionary) -> bool:
+	var changed := false
+	var source_version: int = int(run.get("version", VERSION))
+	if source_version < VERSION:
+		var score_value: Variant = run.get("score", 0)
+		var recovered_score: int = recover_score_value(score_value)
+		if recovered_score != int(score_value):
+			run["score"] = recovered_score
+		var blocks_value: Variant = run.get("blocks", [])
+		if blocks_value is Array:
+			for entry in blocks_value:
+				if not (entry is Dictionary):
+					continue
+				var landing_value: Variant = entry.get("landing", {})
+				if landing_value is Dictionary:
+					var landing: Dictionary = landing_value
+					var gain_value: Variant = landing.get("gain", 0)
+					var landing_score_value: Variant = landing.get("score", 0)
+					if gain_value is float:
+						landing["gain"] = recover_score_value(gain_value)
+					if landing_score_value is float:
+						landing["score"] = recover_score_value(landing_score_value)
+		changed = true
+	run["version"] = VERSION
+	var count: int = int(run.get("blocks_count", 0))
+	if count <= 0:
+		var blocks_value: Variant = run.get("blocks", [])
+		if blocks_value is Array:
+			count = (blocks_value as Array).size()
+	var rating: int = calculate_rating(int(run.get("score", 0)), count, int(run.get("duration_ms", 0)))
+	if int(run.get("rating", -1)) != rating:
+		run["rating"] = rating
+		changed = true
+	return changed
+
+
+func save_data() -> void:
+	var text := JSON.stringify(data, "\t")
+	if text.is_empty():
+		text = JSON.stringify(data)
+	if text.is_empty():
+		push_error("RunRecords: JSON.stringify failed")
+		return
+	var file := FileAccess.open(RECORD_FILE, FileAccess.WRITE)
+	if file == null:
+		push_error("RunRecords: cannot write " + RECORD_FILE)
+		return
+	file.store_string(text)
+	file.close()
+
+
+func begin_run(info: Dictionary) -> void:
+	current_run = info.duplicate(true)
+	var stamp: int = int(Time.get_unix_time_from_system() * 1000.0)
+	current_run["version"] = VERSION
+	current_run["run_id"] = "run_%d_%d" % [stamp, randi() % 100000]
+	current_run["started_at"] = stamp
+	current_run["finished"] = false
+	current_run["blocks"] = []
+
+
+func discard_run() -> void:
+	if not current_run.is_empty() and not bool(current_run.get("finished", false)):
+		current_run.clear()
+
+
+func record_block(block: Dictionary) -> void:
+	if current_run.is_empty():
+		return
+	var blocks: Variant = current_run.get("blocks", [])
+	if not (blocks is Array):
+		blocks = []
+	var list: Array = blocks
+	if list.size() < MAX_BLOCKS:
+		list.append(block.duplicate(true))
+	current_run["blocks"] = list
+
+
+func finish_run(info: Dictionary) -> void:
+	if current_run.is_empty() or bool(current_run.get("finished", false)):
+		return
+	for key in info.keys():
+		current_run[key] = info[key]
+	current_run["finished"] = true
+	current_run["ended_at"] = int(Time.get_unix_time_from_system() * 1000.0)
+	var blocks_value: Variant = current_run.get("blocks", [])
+	var blocks_count: int = int(current_run.get("blocks_count", 0))
+	if blocks_count <= 0 and blocks_value is Array:
+		blocks_count = (blocks_value as Array).size()
+	current_run["rating"] = calculate_rating(
+		maxi(int(current_run.get("score", 0)), 0),
+		blocks_count,
+		int(current_run.get("duration_ms", 0))
+	)
+
+	var runs: Variant = data.get("runs", [])
+	if not (runs is Array):
+		runs = []
+	var list: Array = runs
+	list.push_front(current_run.duplicate(true))
+
+	var score: int = maxi(int(current_run.get("score", 0)), 0)
+	var best_score: int = maxi(int(data.get("best_score", 0)), 0)
+	var best_id := String(data.get("best_run_id", ""))
+	if score > best_score or best_id.is_empty():
+		data["best_score"] = maxi(best_score, score)
+		best_id = String(current_run.get("run_id", ""))
+		data["best_run_id"] = best_id
+
+	while list.size() > MAX_RUNS:
+		var remove_index: int = -1
+		for i in range(list.size() - 1, -1, -1):
+			var entry: Variant = list[i]
+			if entry is Dictionary and String((entry as Dictionary).get("run_id", "")) != best_id:
+				remove_index = i
+				break
+		if remove_index < 0:
+			break
+		list.remove_at(remove_index)
+
+	data["runs"] = list
+	save_data()
+	current_run.clear()
+
+
+func get_best_score() -> int:
+	return maxi(int(data.get("best_score", 0)), 0)
+
+
+func get_best_run_id() -> String:
+	return String(data.get("best_run_id", ""))
+
+
+func get_best_run() -> Dictionary:
+	return get_run(get_best_run_id())
+
+
+func get_runs() -> Array:
+	var runs: Variant = data.get("runs", [])
+	if runs is Array:
+		return runs
+	return []
+
+
+func get_run(run_id: String) -> Dictionary:
+	for run in get_runs():
+		if run is Dictionary and String(run.get("run_id", "")) == run_id:
+			return run
+	return {}
+
+
+func start_replay(run_id: String) -> void:
+	selected_run_id = run_id
+	replay_run_id = run_id
+
+
+func stop_replay() -> void:
+	replay_run_id = ""
+
+
+func is_replay_mode() -> bool:
+	return not replay_run_id.is_empty()
+
+
+func get_replay_run() -> Dictionary:
+	if replay_run_id.is_empty():
+		return {}
+	return get_run(replay_run_id)
+
+
+func clear_all_data() -> void:
+	data = {
+		"version": VERSION,
+		"best_score": 0,
+		"best_run_id": "",
+		"runs": []
+	}
+	current_run.clear()
+	selected_run_id = ""
+	replay_run_id = ""
+	save_data()

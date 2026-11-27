@@ -1,0 +1,24 @@
+# 第三方与开源组件 / Third-Party Components
+
+## 项目本体
+
+- 源码（GDScript、着色器、场景、配置）：`AGPL-3.0-only`，完整文本见 `LICENSE`。
+- 游戏素材（BGM、图标、本地化文本等）：`CC-BY-NC-SA-4.0`，完整文本见 `LICENSE-ASSETS.txt`，项目摘要见 `assets/ASSET_LICENSE.md`。
+- 本项目不再使用自定义许可。
+
+## 已声明的第三方组件
+
+- Godot Engine 4.7：MIT License（引擎本身；本项目源码不包含 Godot 引擎源码）。
+- GDScript 与 Godot Shader Language：随 Godot 引擎提供的语言和工具链。
+
+## AI 工具披露
+
+- 代码由 opencode Big Pickle（`opencode/big-pickle`）生成。
+- BGM 由 YuE2 6B 生成。
+- 详见 `AI_DISCLOSURE.md`。
+
+## 素材
+
+- `assets/audio/bgm.ogg`：AI 生成音频，模型 YuE2 6B。
+- `assets/icons/icon.svg`：项目图标，适用 CC BY-NC-SA 4.0。
+- 后续音效待定；新增时补充来源与许可说明。

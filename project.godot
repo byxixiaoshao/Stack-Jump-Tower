@@ -1,0 +1,53 @@
+; SPDX-License-Identifier: AGPL-3.0-only
+; Copyright (C) 2026 跳跃堆塔项目作者
+; 本程序为自由软件：可依据 AGPL-3.0 再分发与修改；详见 LICENSE。
+; 代码由 opencode/big-pickle 生成；项目实际开始开发时间：2026-11-27 00:46（本地时间）。
+; 版权所有 © 2026 跳跃堆塔项目作者。保留所有权利。
+; 项目实际开始开发时间：2026-11-27 00:46（本地时间）。
+; 未经书面许可禁止商用、再分发、改编或提取素材；详见 LICENSE 与 assets/ASSET_LICENSE.md。
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="跳跃堆塔"
+config/version="1.1.0"
+run/main_scene="res://scenes/main_menu.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://assets/icons/icon.svg"
+
+[autoload]
+
+SkinManager="*res://scripts/skin_manager.gd"
+SoundManager="*res://scripts/sound_manager.gd"
+RunRecords="*res://scripts/run_records.gd"
+
+[display]
+
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://assets/localization/localization.zh_CN.translation", "res://assets/localization/localization.en.translation")
+locale/fallback="zh_CN"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+rendering_device/driver.windows="d3d12"
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

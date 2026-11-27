@@ -1,0 +1,30 @@
+# 致谢 / Credits
+
+## 项目
+
+- 游戏名称：跳跃堆塔 / Stack Jump
+- 实际开始开发时间：2026 年 11 月 27 日 00:46（本地时间）
+- 参赛活动：Game Off 2026，主题 SHIFT
+
+## 引擎与工具
+
+- Godot Engine 4.7：MIT License（引擎本身；本项目源码不包含 Godot 引擎源码）。
+- GDScript：主要游戏逻辑语言。
+- Godot Shader Language：程序化材质与视觉效果。
+
+## AI 模型
+
+- 代码生成：opencode Big Pickle，模型 ID `opencode/big-pickle`。
+- BGM 生成：YuE2 6B。
+- 详细披露见 `AI_DISCLOSURE.md`。
+
+## 音频来源
+
+- `assets/audio/bgm.ogg`：由 YuE2 6B 生成的 AI 音频。
+- 后续音效：待定；若采用实录音频，将在此文件补充录制者/来源。
+
+## 许可
+
+- 源码：AGPL-3.0-only，详见根目录 `LICENSE`。
+- 游戏素材：CC BY-NC-SA 4.0，详见 `LICENSE-ASSETS.txt` 与 `assets/ASSET_LICENSE.md`。
+- 第三方组件见 `THIRD_PARTY.md`。

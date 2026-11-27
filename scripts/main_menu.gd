@@ -1,0 +1,828 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 跳跃堆塔项目作者
+# 本程序为自由软件：可依据 AGPL-3.0 再分发与修改；详见 LICENSE。
+# 代码由 opencode/big-pickle 生成；项目实际开始开发时间：2026-11-27 00:46（本地时间）。
+# 版权所有 © 2026 跳跃堆塔项目作者。保留所有权利。
+# 项目实际开始开发时间：2026-11-27 00:46（本地时间）。
+# 未经书面许可禁止商用、再分发、改编或提取素材；详见 LICENSE 与 assets/ASSET_LICENSE.md。
+extends Control
+
+const ACCENT_COLOR := Color(0.36, 0.64, 0.61, 1.0)
+
+const LOCALE_CONFIG := "user://locale.cfg"
+const PRIVACY_CONFIG := "user://privacy.cfg"
+const LOCALE_ZH := "zh_CN"
+const LOCALE_EN := "en"
+const HISTORY_PAGE_SIZE: int = 10
+const SKIN_PAGE_SIZE: int = 12
+const GAME_SCENE_PATH := "res://scenes/stack_jump.tscn"
+
+var intro_nodes: Array[Control] = []
+var current_locale: String = LOCALE_ZH
+var transition_busy: bool = false
+var history_runs: Array = []
+var history_best_run_id: String = ""
+var history_page: int = 0
+var skin_page: int = 0
+var preview_skin_id: String = ""
+var privacy_reopening: bool = false
+
+@onready var title_label: Label = $Title
+@onready var play_button: Button = $PlayButton
+@onready var language_button: Button = $LanguageButton
+@onready var skin_button: Button = $SkinButton
+@onready var history_button: Button = $HistoryButton
+@onready var privacy_button: Button = $PrivacyButton
+@onready var music_button: Button = $MusicButton
+@onready var theme_button: Button = $ThemeButton
+@onready var background_rect: ColorRect = $Background
+@onready var popup_dim: ColorRect = $PopupDim
+@onready var skin_popup: Panel = $SkinPopup
+@onready var skin_grid: GridContainer = $SkinPopup/MainVBox/SkinGrid
+@onready var skin_close_button: Button = $SkinPopup/MainVBox/HeaderHBox/CloseButton
+@onready var skin_title_label: Label = $SkinPopup/MainVBox/HeaderHBox/Title
+@onready var skin_apply_button: Button = $SkinPopup/MainVBox/ApplyButton
+@onready var skin_prev_button: Button = $SkinPopup/MainVBox/PagerHBox/PrevButton
+@onready var skin_next_button: Button = $SkinPopup/MainVBox/PagerHBox/NextButton
+@onready var skin_page_value_label: Label = $SkinPopup/MainVBox/PagerHBox/PageLabel
+@onready var preview_base_texture: TextureRect = $SkinPopup/MainVBox/PreviewHBox/BaseSlot/BaseTexture
+@onready var preview_block_texture: TextureRect = $SkinPopup/MainVBox/PreviewHBox/BlockSlot/BlockTexture
+@onready var preview_tower_texture: TextureRect = $SkinPopup/MainVBox/PreviewHBox/TowerSlot/TowerTexture
+@onready var preview_base_viewport: SubViewport = $SkinPopup/MainVBox/PreviewHBox/BaseSlot/BaseViewport
+@onready var preview_block_viewport: SubViewport = $SkinPopup/MainVBox/PreviewHBox/BlockSlot/BlockViewport
+@onready var preview_tower_viewport: SubViewport = $SkinPopup/MainVBox/PreviewHBox/TowerSlot/TowerViewport
+@onready var preview_base_mesh: MeshInstance3D = $SkinPopup/MainVBox/PreviewHBox/BaseSlot/BaseViewport/BaseMesh
+@onready var preview_block_mesh: MeshInstance3D = $SkinPopup/MainVBox/PreviewHBox/BlockSlot/BlockViewport/BlockMesh
+@onready var preview_tower_mesh: MeshInstance3D = $SkinPopup/MainVBox/PreviewHBox/TowerSlot/TowerViewport/TowerMesh
+@onready var preview_base_camera: Camera3D = $SkinPopup/MainVBox/PreviewHBox/BaseSlot/BaseViewport/BaseCamera
+@onready var preview_block_camera: Camera3D = $SkinPopup/MainVBox/PreviewHBox/BlockSlot/BlockViewport/BlockCamera
+@onready var preview_tower_camera: Camera3D = $SkinPopup/MainVBox/PreviewHBox/TowerSlot/TowerViewport/TowerCamera
+@onready var preview_base_label: Label = $SkinPopup/MainVBox/PreviewHBox/BaseSlot/BaseLabel
+@onready var preview_block_label: Label = $SkinPopup/MainVBox/PreviewHBox/BlockSlot/BlockLabel
+@onready var preview_tower_label: Label = $SkinPopup/MainVBox/PreviewHBox/TowerSlot/TowerLabel
+@onready var privacy_popup: Panel = $PrivacyPopup
+@onready var privacy_body_label: Label = $PrivacyPopup/Body
+@onready var privacy_accept_button: Button = $PrivacyPopup/AcceptButton
+@onready var privacy_decline_button: Button = $PrivacyPopup/DeclineButton
+@onready var history_popup: Panel = $HistoryPopup
+@onready var history_title_label: Label = $HistoryPopup/Title
+@onready var history_best_button: Button = $HistoryPopup/BestRunButton
+@onready var history_rows: VBoxContainer = $HistoryPopup/HistoryScroll/HistoryRows
+@onready var history_prev_button: Button = $HistoryPopup/HistoryNav/HistoryPrev
+@onready var history_page_label: Label = $HistoryPopup/HistoryNav/HistoryPageLabel
+@onready var history_next_button: Button = $HistoryPopup/HistoryNav/HistoryNext
+@onready var history_close_button: Button = $HistoryPopup/CloseButton
+@onready var flash_overlay: ColorRect = $FlashOverlay
+
+
+func _ready() -> void:
+	intro_nodes = [$Title, $PlayButton, $SkinButton, $HistoryButton, $LanguageButton, $PrivacyButton, $MusicButton, $ThemeButton]
+	ResourceLoader.load_threaded_request(GAME_SCENE_PATH)
+	current_locale = default_locale()
+	load_locale()
+	apply_translations()
+	var records := get_node_or_null("/root/RunRecords")
+	if records != null:
+		records.call("stop_replay")
+	play_button.pressed.connect(start_game)
+	skin_button.pressed.connect(open_skin_popup)
+	skin_close_button.pressed.connect(close_skin_popup)
+	skin_apply_button.pressed.connect(_on_skin_apply)
+	skin_prev_button.pressed.connect(_change_skin_page.bind(-1))
+	skin_next_button.pressed.connect(_change_skin_page.bind(1))
+	_setup_preview_viewports()
+	history_button.pressed.connect(open_history_popup)
+	history_close_button.pressed.connect(close_history_popup)
+	history_best_button.pressed.connect(open_best_replay)
+	history_prev_button.pressed.connect(change_history_page.bind(-1))
+	history_next_button.pressed.connect(change_history_page.bind(1))
+	language_button.pressed.connect(toggle_language)
+	privacy_button.pressed.connect(open_privacy_popup)
+	music_button.pressed.connect(toggle_music)
+	theme_button.pressed.connect(toggle_scene_mode)
+	var manager := get_node_or_null("/root/SkinManager")
+	if manager != null:
+		manager.connect("skin_changed", Callable(self, "_on_skin_changed"))
+		manager.connect("scene_mode_changed", Callable(self, "_on_scene_mode_changed"))
+	privacy_accept_button.pressed.connect(func() -> void: choose_privacy(true))
+	privacy_decline_button.pressed.connect(func() -> void: choose_privacy(false))
+	var tween := create_tween().set_parallel(true)
+	for node in intro_nodes:
+		node.modulate.a = 0.0
+		tween.tween_property(node, "modulate:a", 1.0, 0.35)
+	add_intro_flash()
+	maybe_show_privacy()
+
+
+func _process(delta: float) -> void:
+	if skin_popup == null or not skin_popup.visible:
+		return
+	preview_base_mesh.rotation.y += delta * 0.36
+	preview_block_mesh.rotation.y += delta * 0.32
+	preview_tower_mesh.rotation.y += delta * 0.28
+
+
+func skin_text(zh: String, en: String) -> String:
+	return zh if current_locale == LOCALE_ZH else en
+
+
+func default_locale() -> String:
+	return LOCALE_EN if TranslationServer.get_locale().begins_with("en") else LOCALE_ZH
+
+
+func load_locale() -> void:
+	var config := ConfigFile.new()
+	if config.load(LOCALE_CONFIG) != OK:
+		return
+	var saved: String = config.get_value("locale", "current", current_locale)
+	if saved == LOCALE_ZH or saved == LOCALE_EN:
+		current_locale = saved
+
+
+func save_locale() -> void:
+	var config := ConfigFile.new()
+	config.set_value("locale", "current", current_locale)
+	config.save(LOCALE_CONFIG)
+
+
+func tr_key(key: String) -> String:
+	return tr(key)
+
+
+func apply_translations() -> void:
+	TranslationServer.set_locale(current_locale)
+	if title_label != null:
+		title_label.text = tr_key("menu.title")
+	if play_button != null:
+		play_button.text = tr_key("menu.play")
+	if language_button != null:
+		language_button.text = tr_key("menu.language")
+	if skin_title_label != null:
+		skin_title_label.text = tr_key("menu.skin_title") + "  ·  " + skin_text("预览后点应用", "PREVIEW THEN APPLY")
+	if skin_apply_button != null:
+		skin_apply_button.text = skin_text("应用", "APPLY")
+	if preview_base_label != null:
+		preview_base_label.text = skin_text("基底", "BASE")
+	if preview_block_label != null:
+		preview_block_label.text = skin_text("方块", "BLOCK")
+	if preview_tower_label != null:
+		preview_tower_label.text = skin_text("塔块", "TOWER")
+	if skin_close_button != null:
+		skin_close_button.text = tr_key("menu.close_skin")
+	if history_button != null:
+		history_button.text = tr_key("menu.history")
+	if privacy_button != null:
+		privacy_button.text = tr_key("menu.privacy")
+	if history_title_label != null:
+		history_title_label.text = tr_key("history.title")
+	if history_close_button != null:
+		history_close_button.text = tr_key("history.close")
+	if history_best_button != null and history_best_button.disabled:
+		history_best_button.text = tr_key("history.empty")
+	update_privacy_labels()
+	update_music_ui()
+	update_scene_mode_ui()
+	update_skin_ui()
+	if skin_popup != null and skin_popup.visible:
+		refresh_skin_grid()
+	if history_popup != null and history_popup.visible:
+		refresh_history()
+
+
+func toggle_language() -> void:
+	play_sound("ui")
+	current_locale = LOCALE_EN if current_locale == LOCALE_ZH else LOCALE_ZH
+	save_locale()
+	apply_translations()
+
+
+func show_popup(popup: Control) -> void:
+	close_all_popups()
+	popup_dim.visible = true
+	popup.visible = true
+	popup.move_to_front()
+
+
+func hide_popup(popup: Control) -> void:
+	popup.visible = false
+	if not skin_popup.visible and not privacy_popup.visible and not history_popup.visible:
+		popup_dim.visible = false
+
+
+func close_all_popups() -> void:
+	skin_popup.visible = false
+	privacy_popup.visible = false
+	history_popup.visible = false
+	popup_dim.visible = false
+
+
+func open_skin_popup() -> void:
+	if skin_popup == null:
+		return
+	var manager := get_node_or_null("/root/SkinManager")
+	if manager != null:
+		preview_skin_id = manager.call("get_skin_id")
+	skin_page = 0
+	play_sound("ui")
+	show_popup(skin_popup)
+	refresh_skin_grid()
+	update_skin_preview()
+
+
+func close_skin_popup() -> void:
+	if skin_popup == null:
+		return
+	var manager := get_node_or_null("/root/SkinManager")
+	if manager != null:
+		preview_skin_id = manager.call("get_skin_id")
+	hide_popup(skin_popup)
+
+
+func update_skin_ui() -> void:
+	var manager := get_node_or_null("/root/SkinManager")
+	if manager == null:
+		return
+	if skin_button != null:
+		var label: String = tr_key("menu.skin")
+		var skin_name: String = manager.call("get_display_name", current_locale)
+		skin_button.text = "%s: %s" % [label, skin_name]
+
+
+func refresh_skin_grid() -> void:
+	if skin_grid == null:
+		return
+	var manager := get_node_or_null("/root/SkinManager")
+	if manager == null:
+		return
+	for child in skin_grid.get_children():
+		skin_grid.remove_child(child)
+		child.queue_free()
+	var catalog: Array[Dictionary] = manager.call("get_catalog")
+	var page_count: int = maxi(1, (catalog.size() + SKIN_PAGE_SIZE - 1) / SKIN_PAGE_SIZE)
+	skin_page = clampi(skin_page, 0, page_count - 1)
+	var start: int = skin_page * SKIN_PAGE_SIZE
+	var end: int = mini(start + SKIN_PAGE_SIZE, catalog.size())
+	var applied_id: String = manager.call("get_skin_id")
+	for i in range(start, end):
+		var skin: Dictionary = catalog[i]
+		var skin_id: String = String(skin.get("id", ""))
+		var palette_colors: Array = skin.get("palette", [])
+		var base_color: Color = palette_colors[0] if not palette_colors.is_empty() else Color(0.8, 0.8, 0.8, 1)
+		var pattern_color: Color = skin.get("pattern_color", ACCENT_COLOR)
+		var button := Button.new()
+		var display_name: String = manager.call("get_skin_display_name", skin_id, current_locale)
+		var prefix: String = "● " if skin_id == applied_id else ("○ " if skin_id == preview_skin_id else "")
+		button.text = prefix + display_name
+		button.custom_minimum_size = Vector2(160, 92)
+		button.add_theme_font_size_override("font_size", 18)
+		button.add_theme_color_override("font_color", readable_text_color(base_color))
+		button.add_theme_color_override("font_hover_color", readable_text_color(base_color))
+		button.add_theme_color_override("font_pressed_color", readable_text_color(base_color))
+		button.add_theme_stylebox_override("normal", make_skin_style(base_color, pattern_color, skin_id == preview_skin_id, false))
+		button.add_theme_stylebox_override("hover", make_skin_style(base_color, pattern_color, skin_id == preview_skin_id, true))
+		button.add_theme_stylebox_override("pressed", make_skin_style(base_color.darkened(0.12), pattern_color, skin_id == preview_skin_id, true))
+		button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		button.pressed.connect(_on_skin_selected.bind(skin_id))
+		skin_grid.add_child(button)
+	_update_skin_pager(page_count)
+
+
+func make_skin_style(base_color: Color, edge_color: Color, selected: bool, hover: bool) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = base_color.lightened(0.08) if hover else base_color
+	style.border_color = edge_color if selected else Color(0.72, 0.77, 0.76, 1)
+	style.set_border_width_all(4 if selected else 2)
+	style.set_corner_radius_all(16)
+	return style
+
+
+func readable_text_color(color: Color) -> Color:
+	var brightness: float = color.r * 0.299 + color.g * 0.587 + color.b * 0.114
+	return Color(0.08, 0.10, 0.10, 1) if brightness > 0.55 else Color(0.98, 0.98, 0.97, 1)
+
+
+func _on_skin_selected(skin_id: String) -> void:
+	preview_skin_id = skin_id
+	play_sound("skin")
+	refresh_skin_grid()
+	update_skin_preview()
+
+
+func _on_skin_apply() -> void:
+	var manager := get_node_or_null("/root/SkinManager")
+	if manager == null or preview_skin_id.is_empty():
+		return
+	manager.call("select_skin", preview_skin_id)
+	play_sound("skin")
+	update_skin_ui()
+	refresh_skin_grid()
+	update_skin_preview()
+
+
+func _change_skin_page(delta: int) -> void:
+	var manager := get_node_or_null("/root/SkinManager")
+	if manager == null:
+		return
+	var catalog: Array[Dictionary] = manager.call("get_catalog")
+	var page_count: int = maxi(1, (catalog.size() + SKIN_PAGE_SIZE - 1) / SKIN_PAGE_SIZE)
+	skin_page = clampi(skin_page + delta, 0, page_count - 1)
+	refresh_skin_grid()
+
+
+func _update_skin_pager(page_count: int) -> void:
+	if skin_page_value_label != null:
+		skin_page_value_label.text = "%d / %d" % [skin_page + 1, page_count]
+	if skin_prev_button != null:
+		skin_prev_button.disabled = skin_page <= 0
+	if skin_next_button != null:
+		skin_next_button.disabled = skin_page >= page_count - 1
+
+
+func _setup_preview_viewports() -> void:
+	preview_base_texture.texture = preview_base_viewport.get_texture()
+	preview_block_texture.texture = preview_block_viewport.get_texture()
+	preview_tower_texture.texture = preview_tower_viewport.get_texture()
+	for viewport in [preview_base_viewport, preview_block_viewport, preview_tower_viewport]:
+		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		viewport.world_3d = World3D.new()
+		viewport.own_world_3d = true
+		var key_light := DirectionalLight3D.new()
+		key_light.light_color = Color(1.0, 0.99, 0.96, 1.0)
+		key_light.light_energy = 1.05
+		key_light.rotation_degrees = Vector3(-35.0, -35.0, 0.0)
+		key_light.shadow_enabled = false
+		viewport.add_child(key_light)
+	for camera in [preview_base_camera, preview_block_camera, preview_tower_camera]:
+		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+		camera.position = Vector3(0.0, 1.15, 4.2)
+		camera.look_at(Vector3(0.0, 0.1, 0.0), Vector3.UP)
+	preview_base_camera.size = 2.6
+	preview_block_camera.size = 3.0
+	preview_tower_camera.size = 5.0
+
+
+func update_skin_preview() -> void:
+	var manager := get_node_or_null("/root/SkinManager")
+	if manager == null:
+		return
+	if preview_skin_id.is_empty():
+		preview_skin_id = manager.call("get_skin_id")
+	var skin: Dictionary = manager.call("get_skin", preview_skin_id)
+	var factory := StackBlockFactory.new()
+	factory.apply_skin(skin)
+	factory.pattern_offset = Vector2.ZERO
+	var palette: Array = skin.get("palette", [])
+	var base_color: Color = palette[0] if palette.size() > 0 else Color(0.9, 0.9, 0.88)
+	var block_color: Color = palette[1] if palette.size() > 1 else base_color
+	var tower_color: Color = palette[2] if palette.size() > 2 else base_color
+	preview_base_mesh.material_override = factory.make_base_material(base_color, Vector3(2.0, 1.1, 2.0))
+	preview_block_mesh.material_override = factory.make_block_material(block_color, Vector3(2.0, 2.0, 2.0))
+	preview_tower_mesh.material_override = factory.make_tower_material(tower_color, Vector3(2.0, 4.0, 2.0))
+	var base_outline := factory.make_outline_material()
+	var block_outline := factory.make_outline_material()
+	var tower_outline := factory.make_outline_material()
+	for outline in [base_outline, block_outline, tower_outline]:
+		outline.stencil_color = Color.BLACK
+	preview_base_mesh.material_overlay = base_outline
+	preview_block_mesh.material_overlay = block_outline
+	preview_tower_mesh.material_overlay = tower_outline
+
+
+func _on_skin_changed(skin_id: String) -> void:
+	preview_skin_id = skin_id
+	update_skin_ui()
+	if skin_popup != null and skin_popup.visible:
+		refresh_skin_grid()
+		update_skin_preview()
+
+
+func open_history_popup() -> void:
+	if history_popup == null:
+		return
+	play_sound("ui")
+	show_popup(history_popup)
+	refresh_history()
+
+
+func close_history_popup() -> void:
+	if history_popup != null:
+		hide_popup(history_popup)
+
+
+func refresh_history() -> void:
+	history_runs = []
+	history_best_run_id = ""
+	history_page = 0
+	history_best_button.disabled = true
+	history_best_button.text = tr_key("history.empty")
+	var records := get_node_or_null("/root/RunRecords")
+	var best_run: Dictionary = {}
+	if records != null:
+		records.call("load_data")
+		var records_value: Variant = records.call("get_runs")
+		if records_value is Array:
+			history_runs = records_value
+		var best_value: Variant = records.call("get_best_run")
+		if best_value is Dictionary:
+			best_run = best_value
+	if history_runs.is_empty():
+		var fallback: Array = load_runs_from_disk()
+		if not fallback.is_empty():
+			history_runs = fallback
+
+	if best_run.is_empty():
+		var best_index: int = -1
+		var best_score: int = -1
+		for i in range(history_runs.size()):
+			var run: Variant = history_runs[i]
+			if not (run is Dictionary):
+				continue
+			var entry: Dictionary = run
+			var score: int = int(entry.get("score", 0))
+			if score > best_score:
+				best_score = score
+				best_index = i
+		if best_index >= 0:
+			best_run = history_runs[best_index]
+
+	if not best_run.is_empty():
+		history_best_run_id = String(best_run.get("run_id", ""))
+		var best_score: int = int(best_run.get("score", 0))
+		if records != null:
+			best_score = int(records.call("get_best_score"))
+		var duration: String = format_duration(int(best_run.get("duration_ms", 0)))
+		var count: int = run_blocks_count(best_run)
+		var rating: int = run_rating(best_run)
+		history_best_button.disabled = history_best_run_id.is_empty()
+		history_best_button.text = tr_key("history.best") % [best_score, duration, count, rating]
+	render_history_page()
+
+
+func history_page_count() -> int:
+	return maxi(1, int(ceil(float(history_runs.size()) / float(HISTORY_PAGE_SIZE))))
+
+
+func render_history_page() -> void:
+	for child in history_rows.get_children():
+		history_rows.remove_child(child)
+		child.queue_free()
+	var page_count := history_page_count()
+	history_page = clampi(history_page, 0, page_count - 1)
+	history_page_label.text = "%d/%d" % [history_page + 1, page_count]
+	history_prev_button.disabled = history_page <= 0
+	history_next_button.disabled = history_page >= page_count - 1
+	if history_runs.is_empty():
+		var empty_button := Button.new()
+		empty_button.disabled = true
+		empty_button.text = tr_key("history.empty")
+		history_rows.add_child(empty_button)
+		return
+	var start := history_page * HISTORY_PAGE_SIZE
+	var end := mini(start + HISTORY_PAGE_SIZE, history_runs.size())
+	for i in range(start, end):
+		var run: Variant = history_runs[i]
+		if not (run is Dictionary):
+			continue
+		var entry: Dictionary = run
+		var score: int = int(entry.get("score", 0))
+		var duration: String = format_duration(int(entry.get("duration_ms", 0)))
+		var count: int = run_blocks_count(entry)
+		var rating: int = run_rating(entry)
+		var button := Button.new()
+		button.text = tr_key("history.item") % [i + 1, score, duration, count, rating]
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.custom_minimum_size = Vector2(0.0, 52.0)
+		button.set("theme_override_font_sizes/font_size", 18)
+		button.pressed.connect(Callable(self, "on_history_run_pressed").bind(String(entry.get("run_id", ""))))
+		history_rows.add_child(button)
+
+
+func change_history_page(delta: int) -> void:
+	history_page = clampi(history_page + delta, 0, history_page_count() - 1)
+	render_history_page()
+
+
+func on_history_run_pressed(run_id: String) -> void:
+	if run_id.is_empty():
+		return
+	var manager := get_node_or_null("/root/RunRecords")
+	if manager != null:
+		manager.call("start_replay", run_id)
+	flash_to_scene("res://scenes/stack_jump.tscn")
+
+
+func open_best_replay() -> void:
+	if history_best_run_id.is_empty():
+		return
+	var manager := get_node_or_null("/root/RunRecords")
+	if manager != null:
+		manager.call("start_replay", history_best_run_id)
+	flash_to_scene("res://scenes/stack_jump.tscn")
+
+
+func load_runs_from_disk() -> Array:
+	var record_file := "user://run_records.json"
+	if not FileAccess.file_exists(record_file):
+		return []
+	var file := FileAccess.open(record_file, FileAccess.READ)
+	if file == null:
+		return []
+	var text := file.get_as_text()
+	file.close()
+	var parsed: Variant = JSON.parse_string(text)
+	if not (parsed is Dictionary):
+		return []
+	var source: Variant = (parsed as Dictionary).get("runs", [])
+	if not (source is Array):
+		return []
+	var result: Array = []
+	for entry in source:
+		if entry is Dictionary:
+			result.append(entry)
+	return result
+
+
+func run_blocks_count(entry: Dictionary) -> int:
+	var count: int = int(entry.get("blocks_count", 0))
+	if count > 0:
+		return count
+	var block_entries: Variant = entry.get("blocks", [])
+	if block_entries is Array:
+		return (block_entries as Array).size()
+	return 0
+
+
+func run_rating(entry: Dictionary) -> int:
+	var stored: int = int(entry.get("rating", -1))
+	if stored >= 0:
+		return stored
+	var records := get_node_or_null("/root/RunRecords")
+	if records == null:
+		return 0
+	return int(records.call(
+		"calculate_rating",
+		int(entry.get("score", 0)),
+		run_blocks_count(entry),
+		int(entry.get("duration_ms", 0))
+	))
+
+
+func format_duration(msec: int) -> String:
+	var total: int = maxi(0, int(float(msec) / 1000.0))
+	return "%02d:%02d" % [total / 60, total % 60]
+
+
+func play_sound(sound_name: String) -> void:
+	var manager := get_node_or_null("/root/SoundManager")
+	if manager != null:
+		manager.call("play", sound_name)
+
+
+func update_music_ui() -> void:
+	if music_button == null:
+		return
+	var enabled := true
+	var manager := get_node_or_null("/root/SoundManager")
+	if manager != null:
+		enabled = bool(manager.call("is_music_enabled"))
+	music_button.text = tr_key("menu.music_on" if enabled else "menu.music_off")
+
+
+func toggle_music() -> void:
+	play_sound("ui")
+	var manager := get_node_or_null("/root/SoundManager")
+	if manager != null:
+		manager.call("toggle_music")
+	update_music_ui()
+
+
+func toggle_scene_mode() -> void:
+	play_sound("ui")
+	var manager := get_node_or_null("/root/SkinManager")
+	if manager != null:
+		manager.call("toggle_scene_mode")
+	update_scene_mode_ui()
+
+
+func _on_scene_mode_changed(_mode: String) -> void:
+	update_scene_mode_ui()
+
+
+func update_scene_mode_ui() -> void:
+	if theme_button == null:
+		return
+	var manager := get_node_or_null("/root/SkinManager")
+	if manager == null:
+		return
+	var night := bool(manager.call("is_night_mode"))
+	theme_button.text = tr_key("menu.theme_night" if night else "menu.theme_day")
+	var palette: Dictionary = manager.call("get_night_scene_palette" if night else "get_day_menu_palette")
+	var panel_bg: Color = palette.get("ui_panel_bg", Color(1.0, 1.0, 0.99, 0.92))
+	var panel_border: Color = palette.get("ui_panel_border", Color(0.82, 0.86, 0.85, 0.75))
+	var ui_text_color: Color = palette.get("ui_text", Color(0.16, 0.19, 0.2, 1.0))
+	var caption_color: Color = palette.get("ui_caption", Color(0.42, 0.46, 0.47, 1.0))
+	var hint_text: Color = palette.get("ui_hint_text", Color(1.0, 1.0, 1.0, 1.0))
+	var accent_color: Color = palette.get("ui_accent", ACCENT_COLOR)
+	var accent_pressed := accent_color.darkened(0.12) if not night else accent_color.lightened(0.04)
+	var accent_hover := accent_color.lightened(0.12)
+	var guide_bg: Color = palette.get("ui_guide_bg", Color(0.78, 0.82, 0.81, 1.0))
+	var guide_pressed: Color = palette.get("ui_guide_pressed", Color(0.69, 0.74, 0.73, 1.0))
+	var guide_hover: Color = palette.get("ui_guide_hover", Color(0.84, 0.87, 0.86, 1.0))
+	var lang_bg: Color = palette.get("ui_lang_bg", Color(0.91, 0.93, 0.92, 1.0))
+	var lang_pressed: Color = palette.get("ui_lang_pressed", Color(0.84, 0.88, 0.87, 1.0))
+	var lang_hover: Color = palette.get("ui_lang_hover", Color(0.96, 0.97, 0.96, 1.0))
+	var material := background_rect.material as ShaderMaterial
+	if material != null:
+		material.set_shader_parameter("base_color", palette.get("menu_background", Color(0.95, 0.96, 0.95, 1)))
+		material.set_shader_parameter("gradient_bottom", palette.get("menu_gradient_bottom", Color(0.88, 0.90, 0.90, 1)))
+		material.set_shader_parameter("paper_color", palette.get("menu_paper", Color(1, 1, 0.99, 0.3)))
+		material.set_shader_parameter("mint_color", palette.get("menu_mint", Color(0.36, 0.64, 0.61, 0.2)))
+		material.set_shader_parameter("ink_color", palette.get("menu_ink", Color(0.16, 0.19, 0.2, 0.07)))
+	var rect_color: Color = palette.get("menu_background", Color(0.95, 0.96, 0.95, 1))
+	background_rect.color = rect_color
+	popup_dim.color = palette.get("ui_dim", Color(0.08, 0.1, 0.1, 0.62))
+	for panel in [skin_popup, privacy_popup, history_popup]:
+		_set_style(panel.get_theme_stylebox("panel") as StyleBoxFlat, panel_bg, panel_border)
+	for button in [play_button, privacy_accept_button]:
+		_set_button_style(button, accent_color, accent_pressed, accent_hover, accent_color)
+	for button in [skin_button, history_button, privacy_button, music_button, theme_button, skin_apply_button, history_best_button, history_close_button, privacy_decline_button]:
+		_set_button_style(button, guide_bg, guide_pressed, guide_hover, panel_border)
+	for button in [language_button, skin_close_button, skin_prev_button, skin_next_button, history_prev_button, history_next_button]:
+		_set_button_style(button, lang_bg, lang_pressed, lang_hover, panel_border)
+	for button in [play_button, privacy_accept_button, skin_apply_button]:
+		_set_button_text(button, hint_text)
+	for button in [skin_button, history_button, language_button, privacy_button, music_button, theme_button, skin_close_button, skin_prev_button, skin_next_button, history_best_button, history_close_button, history_prev_button, history_next_button, privacy_decline_button]:
+		_set_button_text(button, ui_text_color)
+	_set_font_color(title_label, ui_text_color)
+	_set_font_color(skin_title_label, caption_color)
+	_set_font_color(privacy_body_label, caption_color)
+	_set_font_color(history_title_label, caption_color)
+	_set_font_color(history_page_label, caption_color)
+	_set_font_color(skin_page_value_label, caption_color)
+	_set_font_color(preview_base_label, caption_color)
+	_set_font_color(preview_block_label, caption_color)
+	_set_font_color(preview_tower_label, caption_color)
+
+
+func _set_style(style: StyleBoxFlat, bg: Color, border: Color) -> void:
+	if style == null:
+		return
+	style.bg_color = bg
+	style.border_color = border
+
+
+func _set_button_style(button: Button, normal_bg: Color, pressed_bg: Color, hover_bg: Color, border: Color) -> void:
+	if button == null:
+		return
+	_set_style(button.get_theme_stylebox("normal") as StyleBoxFlat, normal_bg, border)
+	_set_style(button.get_theme_stylebox("pressed") as StyleBoxFlat, pressed_bg, border)
+	_set_style(button.get_theme_stylebox("hover") as StyleBoxFlat, hover_bg, border)
+
+
+func _set_font_color(control: Control, color: Color) -> void:
+	if control != null:
+		control.add_theme_color_override("font_color", color)
+
+
+func _set_button_text(button: Button, color: Color) -> void:
+	if button == null:
+		return
+	button.add_theme_color_override("font_color", color)
+	button.add_theme_color_override("font_pressed_color", color)
+	button.add_theme_color_override("font_hover_color", color)
+
+
+func update_privacy_labels() -> void:
+	if privacy_body_label != null:
+		privacy_body_label.text = tr_key("privacy.title") + "\n\n" + tr_key("privacy.body")
+	if privacy_accept_button != null:
+		privacy_accept_button.text = tr_key("privacy.keep" if privacy_reopening else "privacy.accept")
+	if privacy_decline_button != null:
+		privacy_decline_button.text = tr_key("privacy.withdraw" if privacy_reopening else "privacy.decline")
+
+
+func maybe_show_privacy() -> void:
+	var config := ConfigFile.new()
+	if config.load(PRIVACY_CONFIG) == OK and config.has_section_key("privacy", "choice"):
+		return
+	if privacy_popup == null:
+		return
+	privacy_reopening = false
+	update_privacy_labels()
+	show_popup(privacy_popup)
+	play_sound("privacy")
+
+
+func open_privacy_popup() -> void:
+	if privacy_popup == null:
+		return
+	play_sound("ui")
+	var config := ConfigFile.new()
+	privacy_reopening = config.load(PRIVACY_CONFIG) == OK and config.has_section_key("privacy", "choice")
+	update_privacy_labels()
+	show_popup(privacy_popup)
+
+
+func choose_privacy(accepted: bool) -> void:
+	var withdrawing := privacy_reopening and not accepted
+	if withdrawing:
+		clear_local_data()
+	var config := ConfigFile.new()
+	config.load(PRIVACY_CONFIG)
+	config.set_value("privacy", "accepted", accepted)
+	config.set_value("privacy", "choice", "accepted" if accepted else "declined")
+	config.save(PRIVACY_CONFIG)
+	privacy_reopening = false
+	if privacy_popup != null:
+		hide_popup(privacy_popup)
+	play_sound("ui")
+
+
+func clear_local_data() -> void:
+	var records := get_node_or_null("/root/RunRecords")
+	if records != null:
+		records.call("clear_all_data")
+	var sound := get_node_or_null("/root/SoundManager")
+	if sound != null:
+		sound.call("reset_music_preference")
+	var manager := get_node_or_null("/root/SkinManager")
+	if manager != null:
+		manager.call("select_skin", "")
+	for path in ["user://locale.cfg", "user://settings.cfg", "user://tutorial.cfg", "user://music.cfg"]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
+	current_locale = default_locale()
+	TranslationServer.set_locale(current_locale)
+	apply_translations()
+
+
+func get_transition_flash_color() -> Color:
+	var manager := get_node_or_null("/root/SkinManager")
+	if manager != null:
+		return manager.call("get_transition_flash_color")
+	return Color(1, 1, 1, 1)
+
+
+func load_game_scene(scene_path: String) -> PackedScene:
+	var packed := ResourceLoader.load_threaded_get(scene_path) as PackedScene
+	if packed == null:
+		packed = load(scene_path) as PackedScene
+	return packed
+
+
+func add_intro_flash() -> void:
+	flash_overlay.color = get_transition_flash_color()
+	flash_overlay.move_to_front()
+	flash_overlay.visible = true
+	flash_overlay.modulate.a = 1.0
+	var tween := create_tween()
+	tween.tween_property(flash_overlay, "modulate:a", 0.0, 0.28)
+
+
+func flash_to_scene(scene_path: String) -> void:
+	if transition_busy:
+		return
+	var manager := get_node_or_null("/root/SkinManager")
+	if manager != null:
+		transition_busy = true
+		manager.call("flash_to_scene", scene_path)
+		return
+	var packed := load_game_scene(scene_path)
+	if packed == null:
+		return
+	play_sound("ui")
+	transition_busy = true
+	flash_overlay.color = get_transition_flash_color()
+	flash_overlay.move_to_front()
+	flash_overlay.visible = true
+	flash_overlay.modulate.a = 0.0
+	var tween := create_tween()
+	tween.tween_property(flash_overlay, "modulate:a", 1.0, 0.16)
+	tween.tween_callback(go_to_scene.bind(packed))
+
+
+func go_to_scene(packed: PackedScene) -> void:
+	get_tree().change_scene_to_packed(packed)
+
+
+func start_game() -> void:
+	flash_to_scene(GAME_SCENE_PATH)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if privacy_popup != null and privacy_popup.visible:
+		if privacy_reopening and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			privacy_reopening = false
+			hide_popup(privacy_popup)
+		return
+	if history_popup != null and history_popup.visible:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			close_history_popup()
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if skin_popup != null and skin_popup.visible:
+			if event.keycode == KEY_ESCAPE:
+				close_skin_popup()
+			return
+		if event.keycode == KEY_ENTER:
+			start_game()

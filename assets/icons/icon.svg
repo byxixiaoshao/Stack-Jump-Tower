@@ -1,0 +1,41 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
+<!-- Copyright (C) 2026 跳跃堆塔项目作者 -->
+<!-- 本素材按 CC BY-NC-SA 4.0 授权：署名-非商业性使用-相同方式共享。 -->
+<!-- 详见 LICENSE-ASSETS.txt 与 assets/ASSET_LICENSE.md。 -->
+<!--  版权所有 © 2026 跳跃堆塔项目作者。保留所有权利。 -->
+<!--  项目实际开始开发时间：2026-11-27 00:46（本地时间）。 -->
+<!--  未经书面许可禁止商用、再分发、改编或提取素材；详见 LICENSE 与 assets/ASSET_LICENSE.md。 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2E4440"/>
+      <stop offset="1" stop-color="#1C2A28"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E6EDE9"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#79BDB2"/>
+      <stop offset="1" stop-color="#4E968C"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#101A18" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <rect x="52" y="52" width="408" height="408" rx="88" fill="none" stroke="#A8D2C8" stroke-opacity="0.24" stroke-width="6"/>
+  <path d="M112 404H400" stroke="#A8D2C8" stroke-opacity="0.35" stroke-width="8" stroke-linecap="round"/>
+  <g filter="url(#shadow)">
+    <rect x="136" y="344" width="240" height="48" rx="12" fill="url(#paper)"/>
+    <rect x="156" y="290" width="200" height="48" rx="12" fill="#CFE1DB"/>
+    <rect x="128" y="236" width="224" height="48" rx="12" fill="url(#paper)"/>
+    <rect x="164" y="182" width="184" height="48" rx="12" fill="url(#mint)"/>
+  </g>
+  <g transform="rotate(-6 256 120)">
+    <rect x="172" y="92" width="168" height="44" rx="11" fill="url(#paper)"/>
+    <rect x="188" y="99" width="136" height="8" rx="4" fill="#A8D2C8"/>
+  </g>
+  <path d="M256 148V166" stroke="#A8D2C8" stroke-width="8" stroke-linecap="round" stroke-dasharray="10 12"/>
+  <circle cx="256" cy="404" r="7" fill="#F6C86B"/>
+</svg>
