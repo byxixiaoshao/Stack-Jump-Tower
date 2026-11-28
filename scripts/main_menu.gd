@@ -13,12 +13,14 @@ const LOCALE_EN := "en"
 const HISTORY_PAGE_SIZE: int = 10
 const SKIN_PAGE_SIZE: int = 12
 const GAME_SCENE_PATH := "res://scenes/stack_jump.tscn"
+const HISTORY_ITEM_SCENE := preload("res://scenes/history_item.tscn")
 
 var intro_nodes: Array[Control] = []
 var current_locale: String = LOCALE_ZH
 var transition_busy: bool = false
 var history_runs: Array = []
 var history_best_run_id: String = ""
+var history_item_palette: Dictionary = {}
 var history_page: int = 0
 var skin_page: int = 0
 var preview_skin_id: String = ""
@@ -345,6 +347,8 @@ func _on_quality_changed(_level: int) -> void:
 func _on_locale_changed(locale: String) -> void:
 	current_locale = locale
 	apply_translations()
+	if history_popup != null and history_popup.visible:
+		render_history_page()
 
 
 func _apply_preview_quality() -> void:
@@ -650,16 +654,21 @@ func render_history_page() -> void:
 		var duration: String = format_duration(int(entry.get("duration_ms", 0)))
 		var count: int = run_blocks_count(entry)
 		var rating: int = run_rating(entry)
-		var revived_tag: String = ""
-		if bool(entry.get("revived", false)):
-			revived_tag = "  ·  " + tr_key("history.item_revived")
-		var button := Button.new()
-		button.text = tr_key("history.item_title") % [i + 1, score] + "  ·  " + tr_key("history.item_detail") % [duration, count, rating] + revived_tag
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.custom_minimum_size = Vector2(0.0, 52.0)
-		button.set("theme_override_font_sizes/font_size", 18)
-		button.pressed.connect(Callable(self, "on_history_run_pressed").bind(String(entry.get("run_id", ""))))
-		history_rows.add_child(button)
+		var run_id: String = String(entry.get("run_id", ""))
+		var revived_text: String = tr_key("history.item_revived") if bool(entry.get("revived", false)) else ""
+		var best_text: String = skin_text("最佳", "BEST") if run_id == history_best_run_id and not run_id.is_empty() else ""
+		var item: Button = HISTORY_ITEM_SCENE.instantiate() as Button
+		var item_data: Dictionary = {
+			"index": "#%d" % (i + 1),
+			"title": skin_text("%d 分", "%d PTS") % score,
+			"detail": tr_key("history.item_detail") % [duration, count, rating],
+			"best": best_text,
+			"revived": revived_text,
+			"view": skin_text("查看", "VIEW"),
+		}
+		item.call("configure", item_data, history_item_palette)
+		item.pressed.connect(Callable(self, "on_history_run_pressed").bind(run_id))
+		history_rows.add_child(item)
 
 
 func change_history_page(delta: int) -> void:
@@ -790,6 +799,7 @@ func update_scene_mode_ui() -> void:
 	var night := bool(manager.call("is_night_mode"))
 	theme_button.text = tr_key("menu.theme_night" if night else "menu.theme_day")
 	var palette: Dictionary = manager.call("get_night_scene_palette" if night else "get_day_menu_palette")
+	history_item_palette = palette.duplicate()
 	var panel_bg: Color = palette.get("ui_panel_bg", Color(1.0, 1.0, 0.99, 0.92))
 	var panel_border: Color = palette.get("ui_panel_border", Color(0.82, 0.86, 0.85, 0.75))
 	var ui_text_color: Color = palette.get("ui_text", Color(0.16, 0.19, 0.2, 1.0))
@@ -842,6 +852,8 @@ func update_scene_mode_ui() -> void:
 	_set_font_color(preview_tower_label, caption_color)
 	if achievements_popup != null and achievements_popup.visible:
 		refresh_achievements()
+	if history_popup != null and history_popup.visible:
+		render_history_page()
 
 
 func _set_style(style: StyleBoxFlat, bg: Color, border: Color) -> void:
