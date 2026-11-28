@@ -58,7 +58,6 @@ const ACCENT_COLOR := Color(0.36, 0.64, 0.61, 1.0)
 const SURFACE_COLOR := Color(0.42, 0.46, 0.47, 1.0)
 const LANDING_FLASH_SECONDS: float = 0.12
 const MAIN_MENU_SCENE_PATH := "res://scenes/main_menu.tscn"
-const SKY_SHADER_PATH := "res://assets/shaders/starry_sky.gdshader"
 const SKY_STAR_START_BLOCKS: int = 200
 const SKY_STAR_FULL_BLOCKS: int = 240
 const REPLAY_STAR_START_OFFSET: float = 1.5
@@ -129,8 +128,11 @@ var launcher_fade_visibles: Array[bool] = []
 var launcher_fade_time: float = 0.0
 var launcher_fade_active: bool = false
 var landing_flashes: Array[Dictionary] = []
-var sky_material: ShaderMaterial = null
+var sky_material: PanoramaSkyMaterial = null
+var sky_base_image: Image = null
+var sky_stars_image: Image = null
 var sky_star_mix: float = 0.0
+var sky_applied_mix: float = -1.0
 
 @onready var ui: CanvasLayer = $UI
 @onready var pause_button: Button = $UI/Header/PauseButton
@@ -207,16 +209,63 @@ func get_transition_flash_color() -> Color:
 
 
 func make_gradient_sky(top_color: Color, bottom_color: Color) -> Sky:
-	var shader := load(SKY_SHADER_PATH) as Shader
-	var material := ShaderMaterial.new()
-	material.shader = shader
-	material.set_shader_parameter("sky_top", top_color)
-	material.set_shader_parameter("sky_bottom", bottom_color)
-	material.set_shader_parameter("star_mix", sky_star_mix)
-	sky_material = material
+	sky_base_image = make_gradient_panorama(top_color, bottom_color)
+	if sky_stars_image == null:
+		sky_stars_image = make_star_panorama()
+	sky_material = PanoramaSkyMaterial.new()
 	var sky := Sky.new()
-	sky.sky_material = material
+	sky.sky_material = sky_material
+	sky_applied_mix = -1.0
+	rebuild_sky_panorama()
 	return sky
+
+
+func make_gradient_panorama(top_color: Color, bottom_color: Color) -> Image:
+	var image := Image.create(512, 256, false, Image.FORMAT_RGBA8)
+	for y in range(256):
+		var t := float(y) / 255.0
+		var shaped := clampf(t * 1.6 - 0.3, 0.0, 1.0)
+		var row_color := top_color.lerp(bottom_color, shaped)
+		for x in range(512):
+			image.set_pixel(x, y, row_color)
+	return image
+
+
+func make_star_panorama() -> Image:
+	var image := Image.create(512, 256, false, Image.FORMAT_RGBA8)
+	for y in range(256):
+		var t := float(y) / 255.0
+		var shaped := clampf(t * 1.6 - 0.3, 0.0, 1.0)
+		var row_color := Color(0.0, 0.004, 0.025, 1.0).lerp(Color(0.02, 0.035, 0.075, 1.0), shaped)
+		for x in range(512):
+			image.set_pixel(x, y, row_color)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261128
+	for _i in range(900):
+		var x := rng.randi_range(0, 511)
+		var y := rng.randi_range(2, 198)
+		var fade := clampf(float(200 - y) / 120.0, 0.0, 1.0)
+		var brightness: float = rng.randf_range(0.42, 1.0) * fade
+		var star_color := Color(0.85 * brightness, 0.92 * brightness, 1.0 * brightness, 1.0)
+		image.set_pixel(x, y, star_color)
+		if brightness > 0.72 and x > 0 and y > 0:
+			image.set_pixel(x - 1, y, Color(0.55 * brightness * 0.28, 0.68 * brightness * 0.28, 0.82 * brightness * 0.28, 1.0))
+			image.set_pixel(x, y - 1, Color(0.55 * brightness * 0.28, 0.68 * brightness * 0.28, 0.82 * brightness * 0.28, 1.0))
+	return image
+
+
+func rebuild_sky_panorama() -> void:
+	if sky_material == null or sky_base_image == null or sky_stars_image == null:
+		return
+	if absf(sky_star_mix - sky_applied_mix) < 0.005:
+		return
+	var image := Image.create(512, 256, false, Image.FORMAT_RGBA8)
+	for y in range(256):
+		for x in range(512):
+			var mixed := sky_base_image.get_pixel(x, y).lerp(sky_stars_image.get_pixel(x, y), sky_star_mix)
+			image.set_pixel(x, y, mixed)
+	sky_material.panorama = ImageTexture.create_from_image(image)
+	sky_applied_mix = sky_star_mix
 
 
 func update_sky_stars() -> void:
@@ -236,11 +285,10 @@ func update_sky_stars() -> void:
 			1.0
 		)
 		progress = maxf(progress, replay_progress)
-	if absf(progress - sky_star_mix) < 0.0001:
+	if absf(progress - sky_star_mix) < 0.002:
 		return
 	sky_star_mix = progress
-	if sky_material != null:
-		sky_material.set_shader_parameter("star_mix", sky_star_mix)
+	rebuild_sky_panorama()
 
 
 func apply_scene_mode() -> void:
@@ -693,8 +741,7 @@ func reset_game() -> void:
 	focus_streak = 0
 	max_focus_streak = 0
 	sky_star_mix = 0.0
-	if sky_material != null:
-		sky_material.set_shader_parameter("star_mix", sky_star_mix)
+	rebuild_sky_panorama()
 
 	settle_phase = SettlePhase.NONE
 	settle_time = 0.0
