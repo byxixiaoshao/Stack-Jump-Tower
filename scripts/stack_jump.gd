@@ -1086,7 +1086,7 @@ func resolve_landing() -> void:
 	var offset_ratio: float = offset_length / maxf(support_size, 0.001)
 	var perfect_window: float = get_perfect_window(flight_distance)
 	var exact_offset: bool = dx <= PERFECT_CUT_TOLERANCE and dz <= PERFECT_CUT_TOLERANCE
-	var perfect_landing: bool = offset_length < perfect_window and exact_offset
+	var perfect_landing: bool = offset_length < perfect_window
 	var distance_tag: String = tr("feedback.long") if flight_distance >= lerpf(MIN_JUMP, MAX_JUMP, 0.62) else ""
 	var gain: int = 0
 
@@ -1094,7 +1094,11 @@ func resolve_landing() -> void:
 		perfect_streak += 1
 		gain = mini(perfect_streak + 1, 10)
 		score += gain
-		new_center = Vector3(landing.x, top_center.y + BLOCK_HEIGHT, landing.z)
+		if exact_offset:
+			new_center = Vector3(landing.x, top_center.y + BLOCK_HEIGHT, landing.z)
+		else:
+			new_size = Vector3(overlap_x, BLOCK_HEIGHT, overlap_z)
+			new_center = Vector3((top_center.x + landing.x) * 0.5, top_center.y + BLOCK_HEIGHT, (top_center.z + landing.z) * 0.5)
 		show_feedback(tr("feedback.perfect") % [gain, distance_tag], ACCENT_COLOR)
 	else:
 		perfect_streak = 0
@@ -1141,7 +1145,7 @@ func resolve_landing() -> void:
 	var seam_footprint := Vector2(new_size.x, new_size.z) * clampf(block_span * 1.9, 1.6, 3.0)
 	impact.call("spawn", seam_center, color if landed_perfect else ACCENT_COLOR, landed_perfect, seam_footprint)
 	play_sound("perfect" if landed_perfect else "good", 0.0, randf_range(0.96, 1.04))
-	if offset_length >= perfect_window:
+	if not exact_offset:
 		debris.call("spawn", landing, new_center, dx, dz, overlap_x, color, top_size, BLOCK_HEIGHT)
 	var placed := make_box(new_size, color)
 	pedestal.add_child(placed)
