@@ -1389,11 +1389,6 @@ func finish_flash() -> void:
 
 
 func go_main_menu() -> void:
-	if not replay_mode and state != State.GAME_OVER and (timer_started or not blocks.is_empty()):
-		update_elapsed_time()
-		var records := get_run_records()
-		if records != null:
-			records.call("finish_run", build_run_finish_data("menu"))
 	var manager := get_node_or_null("/root/SkinManager")
 	if manager != null:
 		manager.call("cover_to_scene", MAIN_MENU_SCENE_PATH)
