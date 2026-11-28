@@ -14,7 +14,7 @@
 
 Stack Jump is a 3D arcade game about timing, overlap, and constant change. Hold to charge, release to launch a block, and keep only the part that overlaps the tower. Perfect hits keep the full block size and build a score combo.
 
-The Game Off 2026 theme **SHIFT** appears in the day/night mode, 15 switchable skins, orbitable replay view, shifting launch positions, and always-readable state changes. The game includes one free revive, local history, best-run replay, Chinese/English localization, a main-menu settings panel, and three graphics quality levels for mobile performance.
+The Game Off 2026 theme **SHIFT** appears in the day/night mode, 15 switchable skins, orbitable replay view, shifting launch positions, and always-readable state changes. The game includes one free revive, local history, best-run replay, four local achievements, Chinese/English localization, a main-menu settings panel, and three graphics quality levels for mobile performance.
 
 English jam submission copy, controls, AI disclosure, and licenses are in [JAM_SUBMISSION.md](JAM_SUBMISSION.md).
 
@@ -37,6 +37,8 @@ English jam submission copy, controls, AI disclosure, and licenses are in [JAM_S
 - 画质分为低 / 中 / 高：低档关闭全屏雾和动态模糊并降低分辨率；中档降低预览刷新、纹理细节和背景塔数量。
 - 主菜单 `SKIN` 可选择皮肤：单击是预览，按 `APPLY` 才真正应用。
 - 主菜单 `HISTORY` 可查看历史成绩和最佳回放。
+- 单局堆叠到 200 层时天空开始向星空渐变，240 层时完全变成星空；回放中向上平移相机也会淡入星空。
+- 达成四项本地成就时，右上角会弹出不拦截操作的提示；数据只保存在本机，撤回隐私会一并清除。
 
 ## 操作
 
@@ -53,6 +55,7 @@ English jam submission copy, controls, AI disclosure, and licenses are in [JAM_S
 - 主要语言：GDScript、Godot Shader Language
 - 目标平台：Android；也支持 Godot 桌面运行调试
 - 本地化：简体中文 / 英文
+- 综合评分：从 `0.01` 起步、无上限，按对数压低增长；旧记录加载时重算。
 
 ## 目录结构
 
