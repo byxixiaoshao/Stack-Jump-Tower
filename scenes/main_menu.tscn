@@ -1,7 +1,3 @@
-; SPDX-License-Identifier: AGPL-3.0-only
-; Copyright (C) 2026 跳跃堆塔项目作者
-; 本程序为自由软件：可依据 AGPL-3.0 再分发与修改；详见 LICENSE。
-; 代码由 opencode/big-pickle 生成；项目实际开始开发时间：2026-11-27 00:46（本地时间）。
 [gd_scene format=3 uid="uid://br7jf3eaq2m1a"]
 
 [ext_resource type="Script" uid="uid://bd8kq2r7m4x1s" path="res://scripts/main_menu.gd" id="1_06t4h"]
@@ -231,31 +227,11 @@ theme_override_styles/hover = SubResource("guide_hover")
 theme_override_styles/focus = SubResource("focus_empty")
 text = "HISTORY"
 
-[node name="LanguageButton" type="Button" parent="." unique_id=78271476]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -168.0
-offset_top = 32.0
-offset_right = -32.0
-offset_bottom = 76.0
-grow_horizontal = 0
-theme_override_colors/font_color = Color(0.24, 0.28, 0.28, 1)
-theme_override_colors/font_pressed_color = Color(0.16, 0.19, 0.2, 1)
-theme_override_colors/font_hover_color = Color(0.36, 0.64, 0.61, 1)
-theme_override_font_sizes/font_size = 18
-theme_override_styles/normal = SubResource("lang_normal")
-theme_override_styles/pressed = SubResource("lang_pressed")
-theme_override_styles/hover = SubResource("lang_hover")
-theme_override_styles/focus = SubResource("focus_empty")
-text = "中文"
-
-[node name="PrivacyButton" type="Button" parent="." unique_id=709619632]
+[node name="SettingsButton" type="Button" parent="."]
 layout_mode = 1
 offset_left = 32.0
 offset_top = 32.0
-offset_right = 132.0
+offset_right = 152.0
 offset_bottom = 76.0
 grow_horizontal = 0
 theme_override_colors/font_color = Color(0.24, 0.28, 0.28, 1)
@@ -266,41 +242,7 @@ theme_override_styles/normal = SubResource("lang_normal")
 theme_override_styles/pressed = SubResource("lang_pressed")
 theme_override_styles/hover = SubResource("lang_hover")
 theme_override_styles/focus = SubResource("focus_empty")
-text = "PRIVACY"
-
-[node name="MusicButton" type="Button" parent="." unique_id=1156727528]
-layout_mode = 1
-offset_left = 144.0
-offset_top = 32.0
-offset_right = 244.0
-offset_bottom = 76.0
-grow_horizontal = 0
-theme_override_colors/font_color = Color(0.24, 0.28, 0.28, 1)
-theme_override_colors/font_pressed_color = Color(0.16, 0.19, 0.2, 1)
-theme_override_colors/font_hover_color = Color(0.36, 0.64, 0.61, 1)
-theme_override_font_sizes/font_size = 18
-theme_override_styles/normal = SubResource("lang_normal")
-theme_override_styles/pressed = SubResource("lang_pressed")
-theme_override_styles/hover = SubResource("lang_hover")
-theme_override_styles/focus = SubResource("focus_empty")
-text = "MUSIC: ON"
-
-[node name="ThemeButton" type="Button" parent="." unique_id=240933042]
-layout_mode = 1
-offset_left = 256.0
-offset_top = 32.0
-offset_right = 388.0
-offset_bottom = 76.0
-grow_horizontal = 0
-theme_override_colors/font_color = Color(0.24, 0.28, 0.28, 1)
-theme_override_colors/font_pressed_color = Color(0.16, 0.19, 0.2, 1)
-theme_override_colors/font_hover_color = Color(0.36, 0.64, 0.61, 1)
-theme_override_font_sizes/font_size = 18
-theme_override_styles/normal = SubResource("lang_normal")
-theme_override_styles/pressed = SubResource("lang_pressed")
-theme_override_styles/hover = SubResource("lang_hover")
-theme_override_styles/focus = SubResource("focus_empty")
-text = "MODE: DAY"
+text = "SETTINGS"
 
 [node name="PopupDim" type="ColorRect" parent="." unique_id=1606878205]
 visible = false
@@ -311,6 +253,129 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.08, 0.1, 0.1, 0.55)
+
+[node name="SettingsPopup" type="Panel" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -440.0
+offset_right = 300.0
+offset_bottom = 440.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("guide_panel_style")
+
+[node name="SettingsVBox" type="VBoxContainer" parent="SettingsPopup"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 16.0
+offset_right = -20.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="HeaderHBox" type="HBoxContainer" parent="SettingsPopup/SettingsVBox"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+
+[node name="Title" type="Label" parent="SettingsPopup/SettingsVBox/HeaderHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+text = "SETTINGS"
+
+[node name="CloseButton" type="Button" parent="SettingsPopup/SettingsVBox/HeaderHBox"]
+custom_minimum_size = Vector2(90, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
+theme_override_colors/font_pressed_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("lang_normal")
+theme_override_styles/pressed = SubResource("lang_pressed")
+theme_override_styles/hover = SubResource("lang_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "CLOSE"
+
+[node name="SettingsRows" type="VBoxContainer" parent="SettingsPopup/SettingsVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="LanguageButton" type="Button" parent="SettingsPopup/SettingsVBox/SettingsRows"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
+theme_override_colors/font_pressed_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("guide_normal")
+theme_override_styles/pressed = SubResource("guide_pressed")
+theme_override_styles/hover = SubResource("guide_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "LANGUAGE"
+
+[node name="MusicButton" type="Button" parent="SettingsPopup/SettingsVBox/SettingsRows"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
+theme_override_colors/font_pressed_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("guide_normal")
+theme_override_styles/pressed = SubResource("guide_pressed")
+theme_override_styles/hover = SubResource("guide_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "MUSIC: ON"
+
+[node name="ThemeButton" type="Button" parent="SettingsPopup/SettingsVBox/SettingsRows"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
+theme_override_colors/font_pressed_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("guide_normal")
+theme_override_styles/pressed = SubResource("guide_pressed")
+theme_override_styles/hover = SubResource("guide_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "MODE: DAY"
+
+[node name="QualityButton" type="Button" parent="SettingsPopup/SettingsVBox/SettingsRows"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
+theme_override_colors/font_pressed_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("guide_normal")
+theme_override_styles/pressed = SubResource("guide_pressed")
+theme_override_styles/hover = SubResource("guide_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "QUALITY: MEDIUM"
+
+[node name="PrivacyButton" type="Button" parent="SettingsPopup/SettingsVBox/SettingsRows"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
+theme_override_colors/font_pressed_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("guide_normal")
+theme_override_styles/pressed = SubResource("guide_pressed")
+theme_override_styles/hover = SubResource("guide_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "PRIVACY"
 
 [node name="SkinPopup" type="Panel" parent="." unique_id=1063971000]
 visible = false
@@ -328,7 +393,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("guide_panel_style")
 
-[node name="MainVBox" type="VBoxContainer" parent="SkinPopup"]
+[node name="MainVBox" type="VBoxContainer" parent="SkinPopup" unique_id=1840714751]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -341,9 +406,9 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 10
 
-[node name="HeaderHBox" type="HBoxContainer" parent="SkinPopup/MainVBox"]
-layout_mode = 2
+[node name="HeaderHBox" type="HBoxContainer" parent="SkinPopup/MainVBox" unique_id=626066548]
 custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
 
 [node name="Title" type="Label" parent="SkinPopup/MainVBox/HeaderHBox" unique_id=38226003]
 layout_mode = 2
@@ -365,96 +430,93 @@ theme_override_styles/hover = SubResource("lang_hover")
 theme_override_styles/focus = SubResource("focus_empty")
 text = "CLOSE"
 
-[node name="PreviewHBox" type="HBoxContainer" parent="SkinPopup/MainVBox"]
+[node name="PreviewHBox" type="HBoxContainer" parent="SkinPopup/MainVBox" unique_id=964786262]
 custom_minimum_size = Vector2(0, 180)
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 10
 
-[node name="BaseSlot" type="VBoxContainer" parent="SkinPopup/MainVBox/PreviewHBox"]
+[node name="BaseSlot" type="VBoxContainer" parent="SkinPopup/MainVBox/PreviewHBox" unique_id=783309296]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="BaseViewport" type="SubViewport" parent="SkinPopup/MainVBox/PreviewHBox/BaseSlot"]
-size = Vector2i(180, 140)
+[node name="BaseViewport" type="SubViewport" parent="SkinPopup/MainVBox/PreviewHBox/BaseSlot" unique_id=1706435067]
 transparent_bg = true
 
-[node name="BaseCamera" type="Camera3D" parent="SkinPopup/MainVBox/PreviewHBox/BaseSlot/BaseViewport"]
+[node name="BaseCamera" type="Camera3D" parent="SkinPopup/MainVBox/PreviewHBox/BaseSlot/BaseViewport" unique_id=1951694012]
 current = true
 fov = 35.0
 
-[node name="BaseMesh" type="MeshInstance3D" parent="SkinPopup/MainVBox/PreviewHBox/BaseSlot/BaseViewport"]
+[node name="BaseMesh" type="MeshInstance3D" parent="SkinPopup/MainVBox/PreviewHBox/BaseSlot/BaseViewport" unique_id=1028219631]
+transform = Transform3D(1, 0, 0, 0, 0.55, 0, 0, 0, 1, 0, 0, 0)
 mesh = SubResource("preview_box")
-scale = Vector3(1.0, 0.55, 1.0)
 
-[node name="BaseTexture" type="TextureRect" parent="SkinPopup/MainVBox/PreviewHBox/BaseSlot"]
-expand_mode = 1
-stretch_mode = 5
+[node name="BaseTexture" type="TextureRect" parent="SkinPopup/MainVBox/PreviewHBox/BaseSlot" unique_id=2099178101]
 layout_mode = 2
 size_flags_vertical = 3
+expand_mode = 1
+stretch_mode = 5
 
-[node name="BaseLabel" type="Label" parent="SkinPopup/MainVBox/PreviewHBox/BaseSlot"]
+[node name="BaseLabel" type="Label" parent="SkinPopup/MainVBox/PreviewHBox/BaseSlot" unique_id=1492256424]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "BASE"
 horizontal_alignment = 1
 
-[node name="BlockSlot" type="VBoxContainer" parent="SkinPopup/MainVBox/PreviewHBox"]
+[node name="BlockSlot" type="VBoxContainer" parent="SkinPopup/MainVBox/PreviewHBox" unique_id=1801155180]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="BlockViewport" type="SubViewport" parent="SkinPopup/MainVBox/PreviewHBox/BlockSlot"]
-size = Vector2i(180, 140)
+[node name="BlockViewport" type="SubViewport" parent="SkinPopup/MainVBox/PreviewHBox/BlockSlot" unique_id=1652502656]
 transparent_bg = true
 
-[node name="BlockCamera" type="Camera3D" parent="SkinPopup/MainVBox/PreviewHBox/BlockSlot/BlockViewport"]
+[node name="BlockCamera" type="Camera3D" parent="SkinPopup/MainVBox/PreviewHBox/BlockSlot/BlockViewport" unique_id=875115195]
 current = true
 fov = 35.0
 
-[node name="BlockMesh" type="MeshInstance3D" parent="SkinPopup/MainVBox/PreviewHBox/BlockSlot/BlockViewport"]
+[node name="BlockMesh" type="MeshInstance3D" parent="SkinPopup/MainVBox/PreviewHBox/BlockSlot/BlockViewport" unique_id=790037906]
 mesh = SubResource("preview_box")
 
-[node name="BlockTexture" type="TextureRect" parent="SkinPopup/MainVBox/PreviewHBox/BlockSlot"]
-expand_mode = 1
-stretch_mode = 5
+[node name="BlockTexture" type="TextureRect" parent="SkinPopup/MainVBox/PreviewHBox/BlockSlot" unique_id=1841837062]
 layout_mode = 2
 size_flags_vertical = 3
+expand_mode = 1
+stretch_mode = 5
 
-[node name="BlockLabel" type="Label" parent="SkinPopup/MainVBox/PreviewHBox/BlockSlot"]
+[node name="BlockLabel" type="Label" parent="SkinPopup/MainVBox/PreviewHBox/BlockSlot" unique_id=1575144747]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "BLOCK"
 horizontal_alignment = 1
 
-[node name="TowerSlot" type="VBoxContainer" parent="SkinPopup/MainVBox/PreviewHBox"]
+[node name="TowerSlot" type="VBoxContainer" parent="SkinPopup/MainVBox/PreviewHBox" unique_id=1035757712]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="TowerViewport" type="SubViewport" parent="SkinPopup/MainVBox/PreviewHBox/TowerSlot"]
-size = Vector2i(180, 140)
+[node name="TowerViewport" type="SubViewport" parent="SkinPopup/MainVBox/PreviewHBox/TowerSlot" unique_id=1926335703]
 transparent_bg = true
 
-[node name="TowerCamera" type="Camera3D" parent="SkinPopup/MainVBox/PreviewHBox/TowerSlot/TowerViewport"]
+[node name="TowerCamera" type="Camera3D" parent="SkinPopup/MainVBox/PreviewHBox/TowerSlot/TowerViewport" unique_id=2109331402]
 current = true
 fov = 35.0
 
-[node name="TowerMesh" type="MeshInstance3D" parent="SkinPopup/MainVBox/PreviewHBox/TowerSlot/TowerViewport"]
+[node name="TowerMesh" type="MeshInstance3D" parent="SkinPopup/MainVBox/PreviewHBox/TowerSlot/TowerViewport" unique_id=2031711061]
+transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0)
 mesh = SubResource("preview_box")
-scale = Vector3(1.0, 2.0, 1.0)
 
-[node name="TowerTexture" type="TextureRect" parent="SkinPopup/MainVBox/PreviewHBox/TowerSlot"]
-expand_mode = 1
-stretch_mode = 5
+[node name="TowerTexture" type="TextureRect" parent="SkinPopup/MainVBox/PreviewHBox/TowerSlot" unique_id=439502641]
 layout_mode = 2
 size_flags_vertical = 3
+expand_mode = 1
+stretch_mode = 5
 
-[node name="TowerLabel" type="Label" parent="SkinPopup/MainVBox/PreviewHBox/TowerSlot"]
+[node name="TowerLabel" type="Label" parent="SkinPopup/MainVBox/PreviewHBox/TowerSlot" unique_id=1942915109]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "TOWER"
 horizontal_alignment = 1
 
-[node name="ApplyButton" type="Button" parent="SkinPopup/MainVBox"]
+[node name="ApplyButton" type="Button" parent="SkinPopup/MainVBox" unique_id=820638459]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
@@ -469,18 +531,18 @@ text = "APPLY"
 
 [node name="SkinGrid" type="GridContainer" parent="SkinPopup/MainVBox" unique_id=614254725]
 layout_mode = 2
-columns = 3
 size_flags_vertical = 3
 theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 10
+columns = 3
 
-[node name="PagerHBox" type="HBoxContainer" parent="SkinPopup/MainVBox"]
+[node name="PagerHBox" type="HBoxContainer" parent="SkinPopup/MainVBox" unique_id=480507922]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-alignment = 1
 theme_override_constants/separation = 12
+alignment = 1
 
-[node name="PrevButton" type="Button" parent="SkinPopup/MainVBox/PagerHBox"]
+[node name="PrevButton" type="Button" parent="SkinPopup/MainVBox/PagerHBox" unique_id=582174538]
 custom_minimum_size = Vector2(64, 36)
 layout_mode = 2
 theme_override_styles/normal = SubResource("lang_normal")
@@ -489,14 +551,14 @@ theme_override_styles/hover = SubResource("lang_hover")
 theme_override_styles/focus = SubResource("focus_empty")
 text = "<"
 
-[node name="PageLabel" type="Label" parent="SkinPopup/MainVBox/PagerHBox"]
+[node name="PageLabel" type="Label" parent="SkinPopup/MainVBox/PagerHBox" unique_id=274379666]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "1 / 1"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="NextButton" type="Button" parent="SkinPopup/MainVBox/PagerHBox"]
+[node name="NextButton" type="Button" parent="SkinPopup/MainVBox/PagerHBox" unique_id=1956485700]
 custom_minimum_size = Vector2(64, 36)
 layout_mode = 2
 theme_override_styles/normal = SubResource("lang_normal")

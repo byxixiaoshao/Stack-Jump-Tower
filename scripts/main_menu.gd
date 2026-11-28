@@ -23,17 +23,23 @@ var history_page: int = 0
 var skin_page: int = 0
 var preview_skin_id: String = ""
 var privacy_reopening: bool = false
+var settings_reopening: bool = false
 
 @onready var title_label: Label = $Title
 @onready var play_button: Button = $PlayButton
-@onready var language_button: Button = $LanguageButton
 @onready var skin_button: Button = $SkinButton
 @onready var history_button: Button = $HistoryButton
-@onready var privacy_button: Button = $PrivacyButton
-@onready var music_button: Button = $MusicButton
-@onready var theme_button: Button = $ThemeButton
+@onready var settings_button: Button = $SettingsButton
 @onready var background_rect: ColorRect = $Background
 @onready var popup_dim: ColorRect = $PopupDim
+@onready var settings_popup: Panel = $SettingsPopup
+@onready var settings_title_label: Label = $SettingsPopup/SettingsVBox/HeaderHBox/Title
+@onready var settings_close_button: Button = $SettingsPopup/SettingsVBox/HeaderHBox/CloseButton
+@onready var language_button: Button = $SettingsPopup/SettingsVBox/SettingsRows/LanguageButton
+@onready var music_button: Button = $SettingsPopup/SettingsVBox/SettingsRows/MusicButton
+@onready var theme_button: Button = $SettingsPopup/SettingsVBox/SettingsRows/ThemeButton
+@onready var quality_button: Button = $SettingsPopup/SettingsVBox/SettingsRows/QualityButton
+@onready var privacy_button: Button = $SettingsPopup/SettingsVBox/SettingsRows/PrivacyButton
 @onready var skin_popup: Panel = $SkinPopup
 @onready var skin_grid: GridContainer = $SkinPopup/MainVBox/SkinGrid
 @onready var skin_close_button: Button = $SkinPopup/MainVBox/HeaderHBox/CloseButton
@@ -73,10 +79,15 @@ var privacy_reopening: bool = false
 
 
 func _ready() -> void:
-	intro_nodes = [$Title, $PlayButton, $SkinButton, $HistoryButton, $LanguageButton, $PrivacyButton, $MusicButton, $ThemeButton]
+	intro_nodes = [$Title, $PlayButton, $SkinButton, $HistoryButton, $SettingsButton]
 	ResourceLoader.load_threaded_request(GAME_SCENE_PATH)
 	current_locale = default_locale()
 	load_locale()
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings != null:
+		current_locale = String(settings.get("current_locale"))
+		settings.connect("quality_changed", Callable(self, "_on_quality_changed"))
+		settings.connect("locale_changed", Callable(self, "_on_locale_changed"))
 	apply_translations()
 	var records := get_node_or_null("/root/RunRecords")
 	if records != null:
@@ -93,10 +104,13 @@ func _ready() -> void:
 	history_best_button.pressed.connect(open_best_replay)
 	history_prev_button.pressed.connect(change_history_page.bind(-1))
 	history_next_button.pressed.connect(change_history_page.bind(1))
+	settings_button.pressed.connect(open_settings_popup)
+	settings_close_button.pressed.connect(close_settings_popup)
 	language_button.pressed.connect(toggle_language)
 	privacy_button.pressed.connect(open_privacy_popup)
 	music_button.pressed.connect(toggle_music)
 	theme_button.pressed.connect(toggle_scene_mode)
+	quality_button.pressed.connect(cycle_quality)
 	var manager := get_node_or_null("/root/SkinManager")
 	if manager != null:
 		manager.connect("skin_changed", Callable(self, "_on_skin_changed"))
@@ -114,9 +128,13 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if skin_popup == null or not skin_popup.visible:
 		return
-	preview_base_mesh.rotation.y += delta * 0.36
-	preview_block_mesh.rotation.y += delta * 0.32
-	preview_tower_mesh.rotation.y += delta * 0.28
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings == null or not bool(settings.call("preview_rotation_enabled")):
+		return
+	var speed := float(settings.call("preview_rotation_multiplier"))
+	preview_base_mesh.rotation.y += delta * 0.36 * speed
+	preview_block_mesh.rotation.y += delta * 0.32 * speed
+	preview_tower_mesh.rotation.y += delta * 0.28 * speed
 
 
 func skin_text(zh: String, en: String) -> String:
@@ -152,6 +170,12 @@ func apply_translations() -> void:
 		title_label.text = tr_key("menu.title")
 	if play_button != null:
 		play_button.text = tr_key("menu.play")
+	if settings_button != null:
+		settings_button.text = skin_text("设置", "SETTINGS")
+	if settings_title_label != null:
+		settings_title_label.text = skin_text("设置", "SETTINGS")
+	if settings_close_button != null:
+		settings_close_button.text = skin_text("关闭", "CLOSE")
 	if language_button != null:
 		language_button.text = tr_key("menu.language")
 	if skin_title_label != null:
@@ -179,6 +203,7 @@ func apply_translations() -> void:
 	update_privacy_labels()
 	update_music_ui()
 	update_scene_mode_ui()
+	update_quality_ui()
 	update_skin_ui()
 	if skin_popup != null and skin_popup.visible:
 		refresh_skin_grid()
@@ -187,10 +212,68 @@ func apply_translations() -> void:
 
 
 func toggle_language() -> void:
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings != null:
+		settings.call("toggle_locale")
+		return
 	play_sound("ui")
 	current_locale = LOCALE_EN if current_locale == LOCALE_ZH else LOCALE_ZH
 	save_locale()
 	apply_translations()
+
+
+func open_settings_popup() -> void:
+	if settings_popup == null:
+		return
+	play_sound("ui")
+	show_popup(settings_popup)
+	update_music_ui()
+	update_scene_mode_ui()
+	update_quality_ui()
+
+
+func close_settings_popup() -> void:
+	if settings_popup == null:
+		return
+	play_sound("ui")
+	hide_popup(settings_popup)
+
+
+func cycle_quality() -> void:
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings == null:
+		return
+	settings.call("cycle_quality")
+
+
+func update_quality_ui() -> void:
+	if quality_button == null:
+		return
+	var level := 1
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings != null:
+		level = int(settings.get("quality"))
+	var names := [skin_text("低", "LOW"), skin_text("中", "MEDIUM"), skin_text("高", "HIGH")]
+	quality_button.text = "%s: %s" % [skin_text("画质", "QUALITY"), names[clampi(level, 0, 2)]]
+
+
+func _on_quality_changed(_level: int) -> void:
+	update_quality_ui()
+	_apply_preview_quality()
+
+
+func _on_locale_changed(locale: String) -> void:
+	current_locale = locale
+	apply_translations()
+
+
+func _apply_preview_quality() -> void:
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings == null:
+		return
+	var mode := int(settings.call("preview_update_mode"))
+	for viewport in [preview_base_viewport, preview_block_viewport, preview_tower_viewport]:
+		viewport.render_target_update_mode = mode
 
 
 func show_popup(popup: Control) -> void:
@@ -202,11 +285,12 @@ func show_popup(popup: Control) -> void:
 
 func hide_popup(popup: Control) -> void:
 	popup.visible = false
-	if not skin_popup.visible and not privacy_popup.visible and not history_popup.visible:
+	if not settings_popup.visible and not skin_popup.visible and not privacy_popup.visible and not history_popup.visible:
 		popup_dim.visible = false
 
 
 func close_all_popups() -> void:
+	settings_popup.visible = false
 	skin_popup.visible = false
 	privacy_popup.visible = false
 	history_popup.visible = false
@@ -340,7 +424,6 @@ func _setup_preview_viewports() -> void:
 	preview_block_texture.texture = preview_block_viewport.get_texture()
 	preview_tower_texture.texture = preview_tower_viewport.get_texture()
 	for viewport in [preview_base_viewport, preview_block_viewport, preview_tower_viewport]:
-		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		viewport.world_3d = World3D.new()
 		viewport.own_world_3d = true
 		var key_light := DirectionalLight3D.new()
@@ -356,6 +439,7 @@ func _setup_preview_viewports() -> void:
 	preview_base_camera.size = 2.6
 	preview_block_camera.size = 3.0
 	preview_tower_camera.size = 5.0
+	_apply_preview_quality()
 
 
 func update_skin_preview() -> void:
@@ -589,6 +673,10 @@ func update_music_ui() -> void:
 
 
 func toggle_music() -> void:
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings != null:
+		settings.call("toggle_music")
+		return
 	play_sound("ui")
 	var manager := get_node_or_null("/root/SoundManager")
 	if manager != null:
@@ -597,6 +685,10 @@ func toggle_music() -> void:
 
 
 func toggle_scene_mode() -> void:
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings != null:
+		settings.call("toggle_scene_mode")
+		return
 	play_sound("ui")
 	var manager := get_node_or_null("/root/SkinManager")
 	if manager != null:
@@ -641,19 +733,20 @@ func update_scene_mode_ui() -> void:
 	var rect_color: Color = palette.get("menu_background", Color(0.95, 0.96, 0.95, 1))
 	background_rect.color = rect_color
 	popup_dim.color = palette.get("ui_dim", Color(0.08, 0.1, 0.1, 0.62))
-	for panel in [skin_popup, privacy_popup, history_popup]:
+	for panel in [settings_popup, skin_popup, privacy_popup, history_popup]:
 		_set_style(panel.get_theme_stylebox("panel") as StyleBoxFlat, panel_bg, panel_border)
 	for button in [play_button, privacy_accept_button]:
 		_set_button_style(button, accent_color, accent_pressed, accent_hover, accent_color)
-	for button in [skin_button, history_button, privacy_button, music_button, theme_button, skin_apply_button, history_best_button, history_close_button, privacy_decline_button]:
+	for button in [skin_button, history_button, quality_button, skin_apply_button, history_best_button, history_close_button, privacy_decline_button]:
 		_set_button_style(button, guide_bg, guide_pressed, guide_hover, panel_border)
-	for button in [language_button, skin_close_button, skin_prev_button, skin_next_button, history_prev_button, history_next_button]:
+	for button in [settings_button, settings_close_button, language_button, privacy_button, music_button, theme_button, skin_close_button, skin_prev_button, skin_next_button, history_prev_button, history_next_button]:
 		_set_button_style(button, lang_bg, lang_pressed, lang_hover, panel_border)
 	for button in [play_button, privacy_accept_button, skin_apply_button]:
 		_set_button_text(button, hint_text)
-	for button in [skin_button, history_button, language_button, privacy_button, music_button, theme_button, skin_close_button, skin_prev_button, skin_next_button, history_best_button, history_close_button, history_prev_button, history_next_button, privacy_decline_button]:
+	for button in [skin_button, history_button, settings_button, settings_close_button, language_button, privacy_button, music_button, theme_button, quality_button, skin_close_button, skin_prev_button, skin_next_button, history_best_button, history_close_button, history_prev_button, history_next_button, privacy_decline_button]:
 		_set_button_text(button, ui_text_color)
 	_set_font_color(title_label, ui_text_color)
+	_set_font_color(settings_title_label, caption_color)
 	_set_font_color(skin_title_label, caption_color)
 	_set_font_color(privacy_body_label, caption_color)
 	_set_font_color(history_title_label, caption_color)
@@ -708,6 +801,7 @@ func maybe_show_privacy() -> void:
 	if privacy_popup == null:
 		return
 	privacy_reopening = false
+	settings_reopening = false
 	update_privacy_labels()
 	show_popup(privacy_popup)
 	play_sound("privacy")
@@ -719,6 +813,7 @@ func open_privacy_popup() -> void:
 	play_sound("ui")
 	var config := ConfigFile.new()
 	privacy_reopening = config.load(PRIVACY_CONFIG) == OK and config.has_section_key("privacy", "choice")
+	settings_reopening = settings_popup != null and settings_popup.visible
 	update_privacy_labels()
 	show_popup(privacy_popup)
 
@@ -727,6 +822,9 @@ func choose_privacy(accepted: bool) -> void:
 	var withdrawing := privacy_reopening and not accepted
 	if withdrawing:
 		clear_local_data()
+		var settings := get_node_or_null("/root/SettingsManager")
+		if settings != null:
+			settings.call("reset_after_privacy_clear")
 	var config := ConfigFile.new()
 	config.load(PRIVACY_CONFIG)
 	config.set_value("privacy", "accepted", accepted)
@@ -735,6 +833,13 @@ func choose_privacy(accepted: bool) -> void:
 	privacy_reopening = false
 	if privacy_popup != null:
 		hide_popup(privacy_popup)
+	if settings_reopening and settings_popup != null:
+		settings_reopening = false
+		popup_dim.visible = true
+		settings_popup.visible = true
+		settings_popup.move_to_front()
+	else:
+		settings_reopening = false
 	play_sound("ui")
 
 
@@ -814,6 +919,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if privacy_reopening and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 			privacy_reopening = false
 			hide_popup(privacy_popup)
+		return
+	if settings_popup != null and settings_popup.visible:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			close_settings_popup()
 		return
 	if history_popup != null and history_popup.visible:
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
