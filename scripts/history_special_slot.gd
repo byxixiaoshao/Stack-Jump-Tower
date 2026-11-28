@@ -44,7 +44,7 @@ func _apply_palette(palette: Dictionary) -> void:
 		hover_style = get_theme_stylebox("hover") as StyleBoxFlat
 	var bg: Color = palette.get("ui_panel_bg", Color(1.0, 1.0, 0.99, 0.92))
 	var border: Color = palette.get("ui_panel_border", Color(0.82, 0.86, 0.85, 0.75))
-	var text: Color = palette.get("ui_text", Color(0.16, 0.19, 0.2, 1.0))
+	var text_color: Color = palette.get("ui_text", Color(0.16, 0.19, 0.2, 1.0))
 	var caption: Color = palette.get("ui_caption", Color(0.42, 0.46, 0.47, 1.0))
 	var accent: Color = palette.get("ui_accent", Color(0.36, 0.64, 0.61, 1.0))
 	if normal_style != null:
@@ -58,7 +58,7 @@ func _apply_palette(palette: Dictionary) -> void:
 		hover_style.border_color = accent
 	_set_color(title_label, caption)
 	_set_color(value_label, accent)
-	_set_color(detail_label, text)
+	_set_color(detail_label, text_color)
 
 
 func _set_color(label: Label, color: Color) -> void:
