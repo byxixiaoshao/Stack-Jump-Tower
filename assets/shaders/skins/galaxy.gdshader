@@ -53,52 +53,64 @@ float fbm(vec2 p) {
 
 float galaxy_star(vec2 p) {
 	float t = TIME * motion_speed;
-	vec2 cell = floor(p * pattern_detail * 5.0);
-	vec2 local = fract(p * pattern_detail * 5.0) - 0.5;
+	float density = pattern_detail * 0.75;
+	vec2 cell = floor(p * density);
+	vec2 local = p * density - cell - 0.5;
 	float rnd = hash21(cell);
-	float twinkle = 0.5 + 0.5 * sin(t * 2.4 + rnd * 6.2831);
-	float star = (1.0 - smoothstep(0.03, 0.22, length(local))) * step(0.82, rnd) * twinkle;
-	return star;
+	float phase = hash21(cell + 19.7);
+	float twinkle = 0.55 + 0.45 * sin(t * (1.8 + phase * 2.4) + rnd * 6.2831);
+	float core = 1.0 - smoothstep(0.14, 0.40, length(local));
+	float halo = 1.0 - smoothstep(0.24, 0.50, length(local));
+	float rays = (1.0 - smoothstep(0.02, 0.08, abs(local.x))) + (1.0 - smoothstep(0.02, 0.08, abs(local.y)));
+	rays *= (1.0 - smoothstep(0.24, 0.50, length(local))) * step(0.88, rnd);
+	float star = (core + halo * 0.32 + rays * 0.42) * step(0.35, rnd) * twinkle;
+	return clamp(star, 0.0, 1.6);
 }
 
 float galaxy_nebula(vec2 p) {
 	float t = TIME * motion_speed;
-	return fbm(p * pattern_scale * 0.26 + vec2(t * 0.05, t * 0.03));
+	vec2 flow = vec2(t * 0.09, t * 0.05);
+	float cloud = fbm(p * pattern_scale * 0.30 + flow);
+	float core = fbm(p * pattern_scale * 0.16 - flow * 0.6);
+	return clamp(cloud * 0.62 + core * 0.48, 0.0, 1.0);
 }
 
 float galaxy_height(vec2 uv) {
 	float nebulosity = galaxy_nebula(uv);
 	float star = galaxy_star(uv);
-	return clamp(0.48 + nebulosity * 0.24 + star * 0.18, 0.0, 1.0);
+	return clamp(0.30 + nebulosity * 0.24 + star * 0.40, 0.0, 1.0);
 }
 
 vec3 galaxy_color(vec2 uv) {
 	float nebulosity = galaxy_nebula(uv);
 	float star = galaxy_star(uv);
 	float strength = clamp(pattern_strength, 0.0, 1.0);
-	vec3 base = mix(color_a, color_b, nebulosity * 0.68);
-	base = mix(base, detail_color, star * strength * 0.94);
-	base = mix(base, accent_color, smoothstep(0.72, 0.96, nebulosity) * strength * 0.26);
-	return base;
+	vec3 night = color_a * 0.38;
+	vec3 nebula_tint = mix(color_a * 1.65, accent_color, smoothstep(0.52, 0.94, nebulosity) * 0.78);
+	vec3 base = mix(night, nebula_tint, nebulosity * 0.92);
+	base = mix(base, detail_color * 1.20, clamp(star, 0.0, 1.0) * strength);
+	return clamp(base, vec3(0.0), vec3(1.0));
 }
 
 vec3 galaxy_emission(vec2 uv) {
 	float star = galaxy_star(uv);
 	float nebulosity = galaxy_nebula(uv);
 	float strength = clamp(pattern_strength, 0.0, 1.0);
-	return detail_color * star * (0.16 + 0.12 * sin(TIME * motion_speed * 2.2 + nebulosity * 5.0)) * strength + color_b * nebulosity * 0.03 * strength;
+	float flare = 0.55 + 0.55 * sin(TIME * motion_speed * 2.6 + nebulosity * 5.0);
+	return detail_color * star * flare * strength + accent_color * nebulosity * 0.10 * strength;
 }
 
 float galaxy_roughness(vec2 uv) {
 	float nebulosity = galaxy_nebula(uv);
-	return clamp(0.42 + (1.0 - nebulosity) * 0.20 + 0.05 * sin(TIME * motion_speed * 0.7 + nebulosity * 6.0), 0.20, 0.86);
+	return clamp(0.30 + (1.0 - nebulosity) * 0.36 + 0.10 * sin(TIME * motion_speed * 1.0 + nebulosity * 7.0), 0.16, 0.92);
 }
 
 float tower_pattern(vec2 p) {
 	p = p * max(pattern_scale, 1.0) * 0.23;
-	float nebula = fbm(p * 2.0 + vec2(TIME * motion_speed * 0.05, 0.0));
-	float stardust = step(0.88, hash21(floor(p * 6.0 + TIME * motion_speed * 0.08)));
-	return clamp(stardust, 0.0, 1.0);
+	float nebula = fbm(p * 1.7 + vec2(TIME * motion_speed * 0.08, 0.0));
+	float star_cell = hash21(floor(p * 7.0 + TIME * motion_speed * 0.12));
+	float stardust = smoothstep(0.62, 0.94, star_cell) * (0.55 + 0.45 * sin(TIME * motion_speed * 2.4 + star_cell * 6.0));
+	return clamp(nebula * 0.42 + stardust, 0.0, 1.0);
 }
 
 vec3 tower_finish(vec3 base, vec2 uv) {
@@ -193,7 +205,7 @@ void fragment() {
 		AO = clamp(mix(AO, 0.58 + tower_motif * 0.36, tower_surface_mode), 0.0, 1.0);
 		ROUGHNESS = clamp(mix(ROUGHNESS, mix(0.86, 0.48, tower_motif), tower_surface_mode), 0.05, 0.98);
 		METALLIC = clamp(mix(METALLIC, mix(0.12, 0.42, tower_motif), tower_surface_mode), 0.0, 0.55);
-		EMISSION = mix(EMISSION, detail_color * tower_motif * (0.05 + 0.08 * (0.5 + 0.5 * sin(TIME * motion_speed))), tower_surface_mode);
+		EMISSION = mix(EMISSION, detail_color * tower_motif * (0.30 + 0.42 * (0.5 + 0.5 * sin(TIME * motion_speed * 1.6))), tower_surface_mode);
 	}
 }
 

@@ -53,46 +53,51 @@ float fbm(vec2 p) {
 
 float magma_crack(vec2 p) {
 	float t = TIME * motion_speed;
-	float n = fbm(p * pattern_scale * 0.30 + vec2(t * 0.10, -t * 0.08));
-	float crack = 1.0 - smoothstep(0.025, 0.11, abs(n - 0.52));
-	float heat = 0.5 + 0.5 * sin(t * 1.6 + n * 8.0);
-	return clamp(crack * (0.62 + 0.38 * heat), 0.0, 1.0);
+	float n = fbm(p * pattern_scale * 0.22 + vec2(t * 0.16, -t * 0.11));
+	float veins = fbm(p * pattern_scale * 0.46 - vec2(t * 0.08, t * 0.06));
+	float field = n * 0.70 + veins * 0.30;
+	float crack = 1.0 - smoothstep(0.055, 0.20, abs(field - 0.50));
+	float heat = 0.5 + 0.5 * sin(t * 2.0 + field * 9.0);
+	return clamp(crack * (0.70 + 0.42 * heat), 0.0, 1.0);
 }
 
 float magma_height(vec2 uv) {
 	float t = TIME * motion_speed;
 	float crack = magma_crack(uv);
-	float grit = fbm(uv * pattern_detail * 3.0 + vec2(0.0, t * 0.05));
-	return clamp(0.54 + grit * 0.20 - crack * 0.24, 0.0, 1.0);
+	float grit = fbm(uv * pattern_detail * 3.4 + vec2(0.0, t * 0.08));
+	return clamp(0.46 + grit * 0.26 - crack * 0.36, 0.0, 1.0);
 }
 
 vec3 magma_color(vec2 uv) {
 	float t = TIME * motion_speed;
 	float crack = magma_crack(uv);
-	float grit = fbm(uv * pattern_detail * 3.0 + vec2(0.0, t * 0.05));
+	float grit = fbm(uv * pattern_detail * 3.4 + vec2(0.0, t * 0.08));
 	float strength = clamp(pattern_strength, 0.0, 1.0);
-	vec3 crust = mix(color_a * 0.70, color_a * 1.18, 0.35 + grit * 0.40);
-	vec3 base = mix(crust, detail_color, crack * strength * 0.92);
-	base = mix(base, accent_color, crack * strength * 0.66);
-	return base;
+	vec3 crust = color_a * (0.38 + grit * 0.58);
+	vec3 molten = mix(detail_color, vec3(1.0, 0.82, 0.26), 0.48 + 0.32 * sin(t * 1.7 + crack * 6.0));
+	vec3 base = mix(crust, molten, crack * strength);
+	base = mix(base, accent_color, 0.26 * (1.0 - crack));
+	return clamp(base, vec3(0.0), vec3(1.0));
 }
 
 vec3 magma_emission(vec2 uv) {
 	float crack = magma_crack(uv);
-	float heat = 0.5 + 0.5 * sin(TIME * motion_speed * 1.7 + crack * 8.0);
+	float heat = 0.5 + 0.5 * sin(TIME * motion_speed * 2.2 + crack * 9.0);
+	vec3 molten = mix(detail_color, vec3(1.0, 0.88, 0.32), 0.36 + 0.44 * heat);
 	float strength = clamp(pattern_strength, 0.0, 1.0);
-	return detail_color * crack * (0.10 + 0.18 * heat) * strength + color_b * crack * 0.04 * strength;
+	return molten * crack * (0.62 + 0.92 * heat) * strength;
 }
 
 float magma_roughness(vec2 uv) {
 	float crack = magma_crack(uv);
-	return clamp(mix(0.84, 0.30, crack) + 0.05 * sin(TIME * motion_speed * 1.1 + crack * 5.0), 0.18, 0.92);
+	return clamp(mix(0.94, 0.20, crack) + 0.08 * sin(TIME * motion_speed * 1.6 + crack * 7.0), 0.14, 0.98);
 }
 
 float tower_pattern(vec2 p) {
 	p = p * max(pattern_scale, 1.0) * 0.23;
-	float fissure = 1.0 - smoothstep(0.04, 0.16, abs(fbm(p * 2.2 + vec2(TIME * motion_speed * 0.14, 0.0)) - 0.5));
-	return clamp(fissure, 0.0, 1.0);
+	float field = fbm(p * 1.9 + vec2(TIME * motion_speed * 0.20, 0.0));
+	float fissure = 1.0 - smoothstep(0.045, 0.18, abs(field - 0.50));
+	return clamp(fissure * (0.80 + 0.30 * sin(TIME * motion_speed * 1.8 + field * 8.0)), 0.0, 1.0);
 }
 
 vec3 tower_finish(vec3 base, vec2 uv) {
@@ -187,7 +192,7 @@ void fragment() {
 		AO = clamp(mix(AO, 0.58 + tower_motif * 0.36, tower_surface_mode), 0.0, 1.0);
 		ROUGHNESS = clamp(mix(ROUGHNESS, mix(0.86, 0.48, tower_motif), tower_surface_mode), 0.05, 0.98);
 		METALLIC = clamp(mix(METALLIC, mix(0.12, 0.42, tower_motif), tower_surface_mode), 0.0, 0.55);
-		EMISSION = mix(EMISSION, detail_color * tower_motif * (0.05 + 0.08 * (0.5 + 0.5 * sin(TIME * motion_speed))), tower_surface_mode);
+		EMISSION = mix(EMISSION, detail_color * tower_motif * (0.30 + 0.42 * (0.5 + 0.5 * sin(TIME * motion_speed * 1.6))), tower_surface_mode);
 	}
 }
 

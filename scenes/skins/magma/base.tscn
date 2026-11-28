@@ -11,16 +11,16 @@ size = Vector3(1, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="skin_material"]
 shader = ExtResource("1_shader")
-shader_parameter/color_a = Color(0.1152, 0.072, 0.0648, 1)
-shader_parameter/color_b = Color(0.78, 0.3276, 0.1092, 1)
-shader_parameter/accent_color = Color(0.24, 0.04, 0.03, 1)
-shader_parameter/detail_color = Color(0.78, 0.3276, 0.1092, 1)
-shader_parameter/pattern_scale = 3.6
-shader_parameter/pattern_strength = 0.2944
+shader_parameter/color_a = Color(0.0288, 0.0108, 0.00864, 1)
+shader_parameter/color_b = Color(0.78, 0.2964, 0.039, 1)
+shader_parameter/accent_color = Color(0.18, 0.02, 0.01, 1)
+shader_parameter/detail_color = Color(0.78, 0.2964, 0.039, 1)
+shader_parameter/pattern_scale = 3.2
+shader_parameter/pattern_strength = 0.32
 shader_parameter/pattern_rotation = -0.16
-shader_parameter/pattern_detail = 2.4
-shader_parameter/surface_gloss = 0.242
-shader_parameter/motion_speed = 0.45
+shader_parameter/pattern_detail = 2.6
+shader_parameter/surface_gloss = 0.187
+shader_parameter/motion_speed = 0.85
 shader_parameter/pattern_offset = Vector2(0, 0)
 shader_parameter/block_size = Vector3(2.4, 0.6, 2.4)
 shader_parameter/tower_mode = 0

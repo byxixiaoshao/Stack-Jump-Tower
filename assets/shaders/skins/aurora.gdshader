@@ -53,42 +53,43 @@ float fbm(vec2 p) {
 
 float aurora_band(vec2 p) {
 	float t = TIME * motion_speed;
-	float drift = fbm(p * pattern_scale * 0.18 + vec2(t * 0.20, -t * 0.06));
-	float ribbon = sin((p.x + drift * 1.3) * pattern_detail * 2.6 + t * 0.8);
-	return clamp(0.50 + ribbon * 0.26 + drift * 0.28, 0.0, 1.0);
+	float drift = fbm(p * pattern_scale * 0.22 + vec2(t * 0.32, -t * 0.10));
+	float ribbon = sin((p.x + drift * 1.7) * pattern_detail * 2.4 + t * 1.4);
+	return clamp(0.50 + ribbon * 0.38 + drift * 0.34, 0.0, 1.0);
 }
 
 float aurora_height(vec2 uv) {
 	float band = aurora_band(uv);
 	float t = TIME * motion_speed;
-	float fine = fbm(uv * pattern_detail * 2.6 + vec2(t * 0.12, 0.0));
-	return clamp(0.46 + band * 0.28 + fine * 0.14, 0.0, 1.0);
+	float fine = fbm(uv * pattern_detail * 3.0 + vec2(t * 0.20, 0.0));
+	return clamp(0.32 + band * 0.42 + fine * 0.18, 0.0, 1.0);
 }
 
 vec3 aurora_color(vec2 uv) {
 	float band = aurora_band(uv);
 	float strength = clamp(pattern_strength, 0.0, 1.0);
-	vec3 base = mix(color_a, color_b, band * 0.62);
-	base = mix(base, detail_color, smoothstep(0.56, 0.94, band) * strength * 0.78);
-	base = mix(base, accent_color, (1.0 - band) * strength * 0.22);
-	return base;
+	vec3 base = mix(color_a * 0.55, color_a * 1.35, band);
+	base = mix(base, detail_color * 1.15, smoothstep(0.42, 0.86, band) * strength);
+	base = mix(base, accent_color, (1.0 - band) * strength * 0.48);
+	return clamp(base, vec3(0.0), vec3(1.0));
 }
 
 vec3 aurora_emission(vec2 uv) {
 	float band = aurora_band(uv);
-	float pulse = 0.5 + 0.5 * sin(TIME * motion_speed * 1.3 + band * 6.0);
-	return detail_color * smoothstep(0.62, 0.98, band) * (0.06 + 0.10 * pulse) * clamp(pattern_strength, 0.0, 1.0);
+	float pulse = 0.5 + 0.5 * sin(TIME * motion_speed * 2.0 + band * 7.0);
+	float glow = smoothstep(0.38, 0.88, band) * (0.34 + 0.46 * pulse);
+	return detail_color * glow * clamp(pattern_strength, 0.0, 1.0);
 }
 
 float aurora_roughness(vec2 uv) {
 	float band = aurora_band(uv);
-	return clamp(0.34 + (1.0 - band) * 0.22 + 0.06 * sin(TIME * motion_speed * 0.9 + band * 4.0), 0.18, 0.82);
+	return clamp(0.46 + (1.0 - band) * 0.30 + 0.10 * sin(TIME * motion_speed * 1.4 + band * 5.0), 0.16, 0.90);
 }
 
 float tower_pattern(vec2 p) {
 	p = p * max(pattern_scale, 1.0) * 0.23;
-	float wave = sin((p.x + fbm(p * 1.6 + vec2(TIME * motion_speed * 0.12, 0.0)) * 1.2) * 2.6);
-	float aurora_band = smoothstep(0.18, 0.92, 0.5 + wave * 0.5);
+	float wave = sin((p.x + fbm(p * 1.8 + vec2(TIME * motion_speed * 0.24, 0.0)) * 1.6) * 2.5 + TIME * motion_speed * 0.8);
+	float aurora_band = smoothstep(0.08, 0.78, 0.5 + wave * 0.5);
 	return clamp(aurora_band, 0.0, 1.0);
 }
 
@@ -184,7 +185,7 @@ void fragment() {
 		AO = clamp(mix(AO, 0.58 + tower_motif * 0.36, tower_surface_mode), 0.0, 1.0);
 		ROUGHNESS = clamp(mix(ROUGHNESS, mix(0.86, 0.48, tower_motif), tower_surface_mode), 0.05, 0.98);
 		METALLIC = clamp(mix(METALLIC, mix(0.12, 0.42, tower_motif), tower_surface_mode), 0.0, 0.55);
-		EMISSION = mix(EMISSION, detail_color * tower_motif * (0.05 + 0.08 * (0.5 + 0.5 * sin(TIME * motion_speed))), tower_surface_mode);
+		EMISSION = mix(EMISSION, detail_color * tower_motif * (0.30 + 0.42 * (0.5 + 0.5 * sin(TIME * motion_speed * 1.6))), tower_surface_mode);
 	}
 }
 
