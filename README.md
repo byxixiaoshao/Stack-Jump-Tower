@@ -36,7 +36,7 @@ English jam submission copy, controls, AI disclosure, and licenses are in [JAM_S
 - 顶部 `PAUSE` 可暂停、重试或返回主菜单；设置仅在主菜单调整。
 - 画质分为低 / 中 / 高：低档关闭全屏雾和动态模糊并降低分辨率；中档降低预览刷新、纹理细节和背景塔数量。
 - 主菜单 `SKIN` 可选择皮肤：单击是预览，按 `APPLY` 才真正应用。
-- 主菜单 `HISTORY` 可查看历史成绩和最佳回放。
+- 主菜单 `HISTORY` 可查看历史成绩和最佳回放；每条记录由独立卡片场景渲染，显示序号、分数、详情、最佳/复活标记和查看入口。
 - 单局堆叠到 200 层时程序化全景天空开始向星空渐变，240 层时完全变成星空；回放中向上平移相机也会淡入星空。
 - 主菜单 `ACHIEVEMENTS` 可查看四项本地成就；达成时右上角会弹出不拦截操作的提示。数据只保存在本机，撤回隐私会一并清除。
 
@@ -60,7 +60,7 @@ English jam submission copy, controls, AI disclosure, and licenses are in [JAM_S
 ## 目录结构
 
 - `scripts/`：游戏逻辑、UI、皮肤管理、历史记录、回放、背景塔等。
-- `scenes/`：主菜单与游戏场景。
+- `scenes/`：主菜单、游戏场景和可复用的历史成绩卡片。
 - `assets/shaders/`：皮肤、雾、背景、落地闪光、碎块淡出着色器。
 - `assets/audio/`：BGM 与程序化合成 SFX 资源。
 - `assets/localization/`：本地化 CSV 与翻译资源。
