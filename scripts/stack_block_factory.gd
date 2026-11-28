@@ -7,6 +7,7 @@ extends Node3D
 
 const FALLBACK_SHADER_PATH := "res://assets/shaders/skins/blank.gdshader"
 const FALLBACK_SKIN_DIR := "_blank"
+const SKIN_MANAGER_NAME := "SkinManager"
 const PART_KINDS: Array[String] = ["base", "block", "tower_block"]
 const DYNAMIC_SKIN_IDS := ["aurora", "magma", "galaxy"]
 
@@ -34,13 +35,9 @@ var outline_reference: int = 1
 
 
 func _skin_manager() -> Node:
-	var manager_name := "SkinManager"
-	var tree := get_tree()
-	if tree != null:
-		return tree.root.get_node_or_null(manager_name)
 	var loop := Engine.get_main_loop() as SceneTree
 	if loop != null:
-		return loop.root.get_node_or_null(manager_name)
+		return loop.root.get_node_or_null(NodePath(SKIN_MANAGER_NAME))
 	return null
 
 
