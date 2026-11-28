@@ -462,7 +462,7 @@ func refresh_skin_grid() -> void:
 		skin_grid.remove_child(child)
 		child.queue_free()
 	var catalog: Array[Dictionary] = manager.call("get_catalog")
-	var page_count: int = maxi(1, (catalog.size() + SKIN_PAGE_SIZE - 1) / SKIN_PAGE_SIZE)
+	var page_count: int = _skin_page_count(catalog.size())
 	skin_page = clampi(skin_page, 0, page_count - 1)
 	var start: int = skin_page * SKIN_PAGE_SIZE
 	var end: int = mini(start + SKIN_PAGE_SIZE, catalog.size())
@@ -528,9 +528,13 @@ func _change_skin_page(delta: int) -> void:
 	if manager == null:
 		return
 	var catalog: Array[Dictionary] = manager.call("get_catalog")
-	var page_count: int = maxi(1, (catalog.size() + SKIN_PAGE_SIZE - 1) / SKIN_PAGE_SIZE)
+	var page_count: int = _skin_page_count(catalog.size())
 	skin_page = clampi(skin_page + delta, 0, page_count - 1)
 	refresh_skin_grid()
+
+
+func _skin_page_count(skin_count: int) -> int:
+	return maxi(1, ceili(float(skin_count) / float(SKIN_PAGE_SIZE)))
 
 
 func _update_skin_pager(page_count: int) -> void:
@@ -565,13 +569,13 @@ func _setup_preview_viewports() -> void:
 	_apply_preview_quality()
 
 
-func _replace_preview_part(viewport: SubViewport, factory: StackBlockFactory, part_name: String, color: Color, size: Vector3, instance_name: String) -> void:
+func _replace_preview_part(viewport: SubViewport, factory: StackBlockFactory, part_name: String, color: Color, block_size: Vector3, instance_name: String) -> void:
 	var previous := viewport.get_node_or_null(instance_name)
 	if previous != null:
 		viewport.remove_child(previous)
 		previous.free()
 	preview_instances.erase(instance_name)
-	var root: Node3D = factory.call("instantiate_part", part_name, color, size, Vector3.ZERO)
+	var root: Node3D = factory.call("instantiate_part", part_name, color, block_size, Vector3.ZERO)
 	root.name = instance_name
 	var body := root.get_node_or_null("Body") as MeshInstance3D
 	if body != null:
@@ -899,7 +903,8 @@ func run_rating(entry: Dictionary) -> int:
 
 func format_duration(msec: int) -> String:
 	var total: int = maxi(0, int(float(msec) / 1000.0))
-	return "%02d:%02d" % [total / 60, total % 60]
+	var minutes: int = floori(float(total) / 60.0)
+	return "%02d:%02d" % [minutes, total % 60]
 
 
 func play_sound(sound_name: String) -> void:
@@ -973,13 +978,13 @@ func update_scene_mode_ui() -> void:
 	var lang_bg: Color = palette.get("ui_lang_bg", Color(0.91, 0.93, 0.92, 1.0))
 	var lang_pressed: Color = palette.get("ui_lang_pressed", Color(0.84, 0.88, 0.87, 1.0))
 	var lang_hover: Color = palette.get("ui_lang_hover", Color(0.96, 0.97, 0.96, 1.0))
-	var material := background_rect.material as ShaderMaterial
-	if material != null:
-		material.set_shader_parameter("base_color", palette.get("menu_background", Color(0.95, 0.96, 0.95, 1)))
-		material.set_shader_parameter("gradient_bottom", palette.get("menu_gradient_bottom", Color(0.88, 0.90, 0.90, 1)))
-		material.set_shader_parameter("paper_color", palette.get("menu_paper", Color(1, 1, 0.99, 0.3)))
-		material.set_shader_parameter("mint_color", palette.get("menu_mint", Color(0.36, 0.64, 0.61, 0.2)))
-		material.set_shader_parameter("ink_color", palette.get("menu_ink", Color(0.16, 0.19, 0.2, 0.07)))
+	var bg_material := background_rect.material as ShaderMaterial
+	if bg_material != null:
+		bg_material.set_shader_parameter("base_color", palette.get("menu_background", Color(0.95, 0.96, 0.95, 1)))
+		bg_material.set_shader_parameter("gradient_bottom", palette.get("menu_gradient_bottom", Color(0.88, 0.90, 0.90, 1)))
+		bg_material.set_shader_parameter("paper_color", palette.get("menu_paper", Color(1, 1, 0.99, 0.3)))
+		bg_material.set_shader_parameter("mint_color", palette.get("menu_mint", Color(0.36, 0.64, 0.61, 0.2)))
+		bg_material.set_shader_parameter("ink_color", palette.get("menu_ink", Color(0.16, 0.19, 0.2, 0.07)))
 	var rect_color: Color = palette.get("menu_background", Color(0.95, 0.96, 0.95, 1))
 	background_rect.color = rect_color
 	popup_dim.color = palette.get("ui_dim", Color(0.08, 0.1, 0.1, 0.62))
