@@ -25,6 +25,7 @@ var history_page: int = 0
 var history_mode: String = "runs"
 var skin_page: int = 0
 var preview_skin_id: String = ""
+var preview_instances: Dictionary = {}
 var privacy_reopening: bool = false
 var settings_reopening: bool = false
 var achievement_row_bg: Color = Color(1.0, 1.0, 0.99, 0.68)
@@ -160,9 +161,15 @@ func _process(delta: float) -> void:
 	if settings == null or not bool(settings.call("preview_rotation_enabled")):
 		return
 	var speed := float(settings.call("preview_rotation_multiplier"))
-	preview_base_mesh.rotation.y += delta * 0.36 * speed
-	preview_block_mesh.rotation.y += delta * 0.32 * speed
-	preview_tower_mesh.rotation.y += delta * 0.28 * speed
+	var base_instance := preview_instances.get("SkinPreviewBase") as Node3D
+	var block_instance := preview_instances.get("SkinPreviewBlock") as Node3D
+	var tower_instance := preview_instances.get("SkinPreviewTower") as Node3D
+	if base_instance != null:
+		base_instance.rotation.y += delta * 0.36 * speed
+	if block_instance != null:
+		block_instance.rotation.y += delta * 0.32 * speed
+	if tower_instance != null:
+		tower_instance.rotation.y += delta * 0.28 * speed
 
 
 func skin_text(zh: String, en: String) -> String:
@@ -563,6 +570,7 @@ func _replace_preview_part(viewport: SubViewport, factory: StackBlockFactory, pa
 	if previous != null:
 		viewport.remove_child(previous)
 		previous.free()
+	preview_instances.erase(instance_name)
 	var root: Node3D = factory.call("instantiate_part", part_name, color, size, Vector3.ZERO)
 	root.name = instance_name
 	var body := root.get_node_or_null("Body") as MeshInstance3D
@@ -571,6 +579,7 @@ func _replace_preview_part(viewport: SubViewport, factory: StackBlockFactory, pa
 		outline.stencil_color = Color.BLACK
 		body.material_overlay = outline
 	viewport.add_child(root)
+	preview_instances[instance_name] = root
 
 
 func update_skin_preview() -> void:

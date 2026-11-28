@@ -31,10 +31,21 @@ var refraction_strength: float = 0.0
 var outline_reference: int = 1
 
 
+func _skin_manager() -> Node:
+	var manager_name := "SkinManager"
+	var tree := get_tree()
+	if tree != null:
+		return tree.root.get_node_or_null(manager_name)
+	var loop := Engine.get_main_loop() as SceneTree
+	if loop != null:
+		return loop.root.get_node_or_null(manager_name)
+	return null
+
+
 func _ready() -> void:
 	if not follow_skin_manager:
 		return
-	var manager := get_node_or_null("/root/SkinManager")
+	var manager := _skin_manager()
 	if manager == null:
 		return
 	manager.connect("skin_changed", Callable(self, "apply_skin_id"))
@@ -42,7 +53,7 @@ func _ready() -> void:
 
 
 func apply_skin_id(skin_id: String) -> void:
-	var manager := get_node_or_null("/root/SkinManager")
+	var manager := _skin_manager()
 	if manager == null:
 		return
 	apply_skin(manager.call("get_skin", skin_id))
@@ -65,7 +76,7 @@ func apply_skin(skin: Dictionary) -> void:
 	pattern_color = skin.get("pattern_color", pattern_color)
 	accent_color = skin.get("accent_color", accent_color)
 	part_scenes.clear()
-	var manager := get_node_or_null("/root/SkinManager")
+	var manager := _skin_manager()
 	for part_name in PART_KINDS:
 		var packed: PackedScene = null
 		if manager != null:
