@@ -1113,6 +1113,7 @@ func resolve_landing() -> void:
 		score += gain
 		new_center.y = top_center.y + BLOCK_HEIGHT
 		show_feedback(tr("feedback.perfect") % [gain, distance_tag], ACCENT_COLOR)
+		play_sound("perfect", 0.0, randf_range(0.96, 1.04))
 	else:
 		perfect_streak = 0
 		score += 1
@@ -1143,6 +1144,7 @@ func resolve_landing() -> void:
 			Color(0.36, 0.36, 0.36)
 		]
 		show_feedback(tr(tier_keys[tier_index]) + distance_tag, tier_colors[tier_index])
+		play_sound("good", 0.0, randf_range(0.96, 1.04))
 
 	var color: Color = block_palette[(blocks.size() + 1 + color_phase) % block_palette.size()]
 	var landed_perfect: bool = offset_length < perfect_window
@@ -1167,7 +1169,6 @@ func resolve_landing() -> void:
 	var block_span: float = sqrt(maxf(block_area, 0.01))
 	var seam_footprint := Vector2(new_size.x, new_size.z) * clampf(block_span * 1.9, 1.6, 3.0)
 	impact.call("spawn", seam_center, color if landed_perfect else ACCENT_COLOR, landed_perfect, seam_footprint)
-	play_sound("perfect" if landed_perfect else "good", 0.0, randf_range(0.96, 1.04))
 	if offset_length >= perfect_window:
 		debris.call("spawn", landing, new_center, dx, dz, overlap_x, color, top_size, BLOCK_HEIGHT)
 	var placed := make_box(new_size, color)
