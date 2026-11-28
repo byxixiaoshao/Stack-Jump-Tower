@@ -4,6 +4,7 @@ menu.play,开始游戏,PLAY
 menu.skin,皮肤,SKIN
 menu.skin_title,选择方块皮肤,SELECT BLOCK SKIN
 menu.skin_hint,仅改变方块外观  ·  当前选中会高亮,CHANGES BLOCKS ONLY  ·  SELECTED IS HIGHLIGHTED
+menu.skin_apply,应用,APPLY
 menu.close_skin,关闭,CLOSE
 menu.language,EN,中文
 menu.history,历史成绩,HISTORY
@@ -13,7 +14,7 @@ menu.music_off,音乐：关,MUSIC: OFF
 menu.theme_day,日间模式,MODE: DAY
 menu.theme_night,暗夜模式,MODE: NIGHT
 privacy.title,隐私政策,PRIVACY POLICY
-privacy.body,"我们会把语言、皮肤选择、教程状态、隐私选择以及历史成绩（分数、用时、时间戳和方块位置）保存在本机，用于本地体验。\n未来接入广告后，授权将用于控制个性化广告；你可以随时在首页“隐私”入口撤回并清除这些数据。\n我们不会上传成绩、联系人或其他敏感信息。","We store language, skin, tutorial state, privacy choice and run history locally (scores, durations, timestamps and block positions).\nWhen ads are added, consent will control personalized ads; you can withdraw and clear data anytime from the PRIVACY button on the home screen.\nWe do not upload scores, contacts or other sensitive data."
+privacy.body,"我们会把语言、皮肤选择、教程状态、隐私选择以及历史成绩（分数、用时、时间戳和方块位置）保存在本机，用于本地体验。\n你可以随时在首页“隐私”入口撤回并清除这些数据。\n我们不会上传成绩、联系人或其他敏感信息。","We store language, skin, tutorial state, privacy choice and run history locally (scores, durations, timestamps and block positions).\nYou can withdraw and clear data anytime from the PRIVACY button on the home screen.\nWe do not upload scores, contacts or other sensitive data."
 privacy.accept,同意并继续,ACCEPT & CONTINUE
 privacy.decline,仅必要功能,ESSENTIAL ONLY
 privacy.keep,保持当前选择,KEEP CURRENT CHOICE
@@ -23,19 +24,30 @@ history.empty,还没有历史成绩,NO RUNS RECORDED YET
 history.best,"最高分 %d  ·  用时 %s  ·  %d 块  ·  综合 %d  ·  点击查看","BEST %d  ·  TIME %s  ·  BLOCKS %d  ·  RATING %d  ·  TAP TO VIEW"
 history.close,关闭,CLOSE
 history.item,"最近第 %d 条  ·  %d 分  ·  %s  ·  %d 块  ·  综合 %d","RECENT #%d  ·  %d PTS  ·  %s  ·  %d BLOCKS  ·  RATING %d"
+history.item_title,"#%d  ·  %d 分","#%d  ·  %d PTS"
+history.item_detail,"%s  ·  %d 块  ·  综合 %d","%s  ·  %d BLOCKS  ·  RATING %d"
+history.item_revived,复活,REVIVED
 history.back,返回,BACK
 replay.hint,"上下滑动升降  ·  左右滑动旋转  ·  Esc 返回","SWIPE UP/DOWN TO PAN  ·  SWIPE LEFT/RIGHT TO ORBIT  ·  ESC TO GO BACK"
+replay.skin_current,当前皮肤,CURRENT SKIN
+replay.skin_original,当局皮肤,ORIGINAL SKIN
 ui.time,时间,TIME
 ui.score,分数,SCORE
 ui.pause,暂停,PAUSE
 ui.resume,继续,RESUME
 ui.charge,蓄力,CHARGE
 ui.band_perfect,完美区,BAND = PERFECT
-ui.charge_hint,"长按蓄力  ·  松手堆叠","HOLD TO CHARGE  ·  RELEASE TO STACK"
+ui.charge_hint,"按下即蓄力  ·  松手堆叠","PRESS TO CHARGE  ·  RELEASE TO STACK"
+ui.revive_title,再试一次？,REVIVE?
+ui.revive_body,"免费复活一次，保留当前塔和分数继续本局。本局不会计入最佳成绩。","REVIVE ONCE FOR FREE TO KEEP THE TOWER AND SCORE. THIS RUN WILL NOT COUNT FOR YOUR BEST SCORE."
+ui.revive,免费复活,REVIVE FREE
+ui.revive_decline,结束本局,END RUN
+ui.revive_granted,"已复活  ·  本局不计入最佳成绩","REVIVED  ·  NOT COUNTED FOR YOUR BEST SCORE"
+ui.revive_unavailable,当前无法复活,REVIVE UNAVAILABLE
 ui.retry,重试,RETRY
 ui.main_menu,主菜单,MAIN MENU
 tutorial.title,第一次堆塔,FIRST RUN
-tutorial.body,"长按蓄力，松手发射。\n方块落在平台上，重叠部分会被裁切。\n完美命中会保持尺寸并获得连击加分。\n顶部 PAUSE 可暂停，暂停面板可重试或返回菜单。","Hold to charge, release to launch.\nOverlap gets trimmed when a block lands.\nPerfect hits keep full size and build combo bonuses.\nUse PAUSE to resume, retry or return to menu."
+tutorial.body,"按下即开始蓄力，松手发射。\n方块落在平台上，重叠部分会被裁切。\n完美命中会保持尺寸并获得连击加分。\n顶部 PAUSE 可暂停，暂停面板可重试或返回菜单。","Press to start charging, release to launch.\nOverlap gets trimmed when a block lands.\nPerfect hits keep full size and build combo bonuses.\nUse PAUSE to resume, retry or return to menu."
 tutorial.got_it,知道了,GOT IT
 feedback.miss,失误,MISS
 feedback.perfect,"完美 +%d%s","PERFECT +%d%s"
@@ -44,3 +56,21 @@ feedback.edge,"边缘 +1","EDGE +1"
 feedback.offset,"偏移 +1","OFFSET +1"
 feedback.close,"接近 +1","CLOSE +1"
 feedback.long," · 远投"," · LONG"
+preview.base,基底,BASE
+preview.block,方块,BLOCK
+preview.tower,塔块,TOWER
+skin.name.blank,空白,BLANK
+skin.name.paper,宣纸,RICE PAPER
+skin.name.mint,青瓷,CELADON
+skin.name.clay,红砖,BRICK
+skin.name.slate,板岩,SLATE
+skin.name.coral,糖霜,ICING
+skin.name.berry,莓果,BERRY
+skin.name.ocean,海浪,OCEAN
+skin.name.lemon,柠纹,LEMON
+skin.name.forest,木纹,WOOD
+skin.name.midnight,电路,CIRCUIT
+skin.name.candy,漩涡,SWIRL
+skin.name.sakura,花见,HANAMI
+skin.name.stellar,星穹,STARLIT
+skin.name.voltage,轰雷,THUNDER
