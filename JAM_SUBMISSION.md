@@ -38,8 +38,8 @@ Stack Jump is a small 3D arcade game about timing, overlap, and constant change.
 - Simplified Chinese and English localization; game language follows the system locale when possible.
 - Main-menu settings panel with low / medium / high graphics quality for mobile performance.
 - A slow, unbounded run rating that starts from 0.01 and grows logarithmically.
-- Four local achievements with a non-blocking top-right unlock toast.
-- A shader sky that shifts into a star field from 200 to 240 stacked blocks; replaying and panning the camera upward fades the same sky in.
+- Four local achievements viewable from the main menu, with a non-blocking top-right unlock toast.
+- A procedural panorama sky that shifts into a star field from 200 to 240 stacked blocks; replaying and panning the camera upward fades the same sky in.
 - No ads, leaderboards, accounts, analytics, or network services.
 
 ## AI disclosure
