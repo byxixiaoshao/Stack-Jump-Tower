@@ -485,8 +485,11 @@ func render_history_page() -> void:
 		var duration: String = format_duration(int(entry.get("duration_ms", 0)))
 		var count: int = run_blocks_count(entry)
 		var rating: int = run_rating(entry)
+		var revived_tag: String = ""
+		if bool(entry.get("revived", false)):
+			revived_tag = "  ·  " + tr_key("history.item_revived")
 		var button := Button.new()
-		button.text = tr_key("history.item") % [i + 1, score, duration, count, rating]
+		button.text = tr_key("history.item_title") % [i + 1, score] + "  ·  " + tr_key("history.item_detail") % [duration, count, rating] + revived_tag
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.custom_minimum_size = Vector2(0.0, 52.0)
 		button.set("theme_override_font_sizes/font_size", 18)

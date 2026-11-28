@@ -172,6 +172,22 @@ corner_radius_top_right = 18
 corner_radius_bottom_right = 18
 corner_radius_bottom_left = 18
 
+[sub_resource type="StyleBoxFlat" id="guide_panel_style"]
+content_margin_left = 24.0
+content_margin_top = 24.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+bg_color = Color(0.98, 0.98, 0.97, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.8, 0.84, 0.83, 1)
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_right = 26
+corner_radius_bottom_left = 26
+
 [sub_resource type="StyleBoxFlat" id="retry_normal"]
 bg_color = Color(0.16, 0.19, 0.2, 1)
 border_color = Color(0.16, 0.19, 0.2, 1)
@@ -667,6 +683,117 @@ theme_override_styles/hover = SubResource("menu_hover")
 theme_override_styles/focus = SubResource("focus_empty")
 text = "MAIN MENU"
 
+[node name="RevivePanel" type="Control" parent="UI"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="UI/RevivePanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.08, 0.1, 0.1, 0.62)
+
+[node name="Card" type="Panel" parent="UI/RevivePanel"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -290.0
+offset_top = -210.0
+offset_right = 290.0
+offset_bottom = 170.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+theme_override_styles/panel = SubResource("guide_panel_style")
+
+[node name="Title" type="Label" parent="UI/RevivePanel/Card"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 24.0
+offset_top = 26.0
+offset_right = -24.0
+offset_bottom = 80.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 34
+text = "REVIVE?"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Body" type="Label" parent="UI/RevivePanel/Card"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 28.0
+offset_top = 94.0
+offset_right = -28.0
+offset_bottom = 220.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.42, 0.46, 0.47, 1)
+theme_override_font_sizes/font_size = 18
+text = "REVIVE ONCE FOR FREE TO KEEP THE TOWER AND SCORE. THIS RUN WILL NOT COUNT FOR YOUR BEST SCORE."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ReviveButton" type="Button" parent="UI/RevivePanel/Card"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -230.0
+offset_top = -170.0
+offset_right = 230.0
+offset_bottom = -108.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_colors/font_pressed_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("menu_normal")
+theme_override_styles/pressed = SubResource("menu_pressed")
+theme_override_styles/hover = SubResource("menu_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "REVIVE FREE"
+
+[node name="DeclineButton" type="Button" parent="UI/RevivePanel/Card"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -230.0
+offset_top = -98.0
+offset_right = 230.0
+offset_bottom = -36.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("retry_normal")
+theme_override_styles/pressed = SubResource("retry_pressed")
+theme_override_styles/hover = SubResource("retry_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "END RUN"
+
 [node name="TutorialPanel" type="Control" parent="UI" unique_id=404694711]
 visible = false
 layout_mode = 3
@@ -701,21 +828,27 @@ grow_vertical = 2
 theme_override_styles/panel = SubResource("header_style")
 
 [node name="Title" type="Label" parent="UI/TutorialPanel/Card" unique_id=667708741]
-layout_mode = 0
+layout_mode = 1
+anchor_right = 1.0
 offset_left = 28.0
 offset_top = 24.0
 offset_right = -28.0
 offset_bottom = 78.0
+grow_horizontal = 2
 theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
 theme_override_font_sizes/font_size = 26
 text = "FIRST RUN"
 
 [node name="Body" type="Label" parent="UI/TutorialPanel/Card" unique_id=1424595316]
-layout_mode = 0
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
 offset_left = 30.0
 offset_top = 92.0
 offset_right = -30.0
 offset_bottom = -96.0
+grow_horizontal = 2
+grow_vertical = 2
 theme_override_colors/font_color = Color(0.28, 0.32, 0.33, 1)
 theme_override_font_sizes/font_size = 19
 autowrap_mode = 3

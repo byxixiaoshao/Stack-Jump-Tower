@@ -11,6 +11,8 @@ signal pause_toggled
 signal flash_peak
 signal flash_finished
 signal tutorial_dismissed
+signal revive_requested
+signal revive_declined
 
 const FLASH_IN_SECONDS: float = 0.16
 const FLASH_OUT_SECONDS: float = 0.26
@@ -35,6 +37,11 @@ const RESULT_BUTTON_RISE: float = 120.0
 @onready var game_over_panel: Control = $GameOverPanel
 @onready var retry_button: Button = $GameOverPanel/RetryButton
 @onready var menu_button: Button = $GameOverPanel/MenuButton
+@onready var revive_panel: Control = $RevivePanel
+@onready var revive_title: Label = $RevivePanel/Card/Title
+@onready var revive_body: Label = $RevivePanel/Card/Body
+@onready var revive_button: Button = $RevivePanel/Card/ReviveButton
+@onready var revive_decline_button: Button = $RevivePanel/Card/DeclineButton
 @onready var flash_layer: ColorRect = $FlashLayer
 @onready var tutorial_panel: Control = $TutorialPanel
 @onready var tutorial_dim: ColorRect = $TutorialPanel/Dim
@@ -48,16 +55,24 @@ var night_mode: bool = false
 var feedback_timer: float = 0.0
 var time_blink_time: float = 0.0
 var paused_state: bool = false
+var replay_mode: bool = false
+var replay_restore_skin: bool = false
+var charge_suppressed: bool = false
+var charge_hud_base_y: float = 0.0
+var charge_tween: Tween = null
 
 
 func setup() -> void:
 	apply_translations()
+	charge_hud_base_y = charge_hud.position.y
 	result_buttons = [retry_button, menu_button]
 	for button in result_buttons:
 		button.set_meta("base_offset_top", button.offset_top)
 		button.set_meta("base_offset_bottom", button.offset_bottom)
 	retry_button.pressed.connect(func() -> void: restart_requested.emit())
 	menu_button.pressed.connect(func() -> void: menu_requested.emit())
+	revive_button.pressed.connect(func() -> void: revive_requested.emit())
+	revive_decline_button.pressed.connect(func() -> void: revive_declined.emit())
 	pause_button.pressed.connect(func() -> void: pause_toggled.emit())
 	tutorial_button.pressed.connect(func() -> void: tutorial_dismissed.emit())
 
@@ -69,10 +84,14 @@ func apply_translations() -> void:
 	charge_hint.text = tr("ui.band_perfect")
 	retry_button.text = tr("ui.retry")
 	menu_button.text = tr("ui.main_menu")
+	revive_title.text = tr("ui.revive_title")
+	revive_body.text = tr("ui.revive_body")
+	revive_button.text = tr("ui.revive")
+	revive_decline_button.text = tr("ui.revive_decline")
 	tutorial_title.text = tr("tutorial.title")
 	tutorial_body.text = tr("tutorial.body")
 	tutorial_button.text = tr("tutorial.got_it")
-	set_pause_text(paused_state)
+	set_pause_display(paused_state, replay_mode, replay_restore_skin)
 
 
 func apply_scene_palette(palette: Dictionary, night: bool) -> void:
@@ -99,6 +118,7 @@ func apply_scene_palette(palette: Dictionary, night: bool) -> void:
 	_set_style($Header.get_theme_stylebox("panel") as StyleBoxFlat, panel_bg, panel_border)
 	_set_style($ChargeHud.get_theme_stylebox("panel") as StyleBoxFlat, panel_bg, panel_border)
 	_set_style($TutorialPanel/Card.get_theme_stylebox("panel") as StyleBoxFlat, panel_bg, panel_border)
+	_set_style($RevivePanel/Card.get_theme_stylebox("panel") as StyleBoxFlat, panel_bg, panel_border)
 	_set_style(pause_button.get_theme_stylebox("normal") as StyleBoxFlat, panel_bg, panel_border_soft)
 	_set_style(pause_button.get_theme_stylebox("pressed") as StyleBoxFlat, pressed_bg, accent_color)
 	_set_style(pause_button.get_theme_stylebox("hover") as StyleBoxFlat, hover_bg, accent_color)
@@ -107,13 +127,14 @@ func apply_scene_palette(palette: Dictionary, night: bool) -> void:
 	var hint_parent := hint_label.get_parent() as Control
 	if hint_parent != null:
 		_set_style(hint_parent.get_theme_stylebox("panel") as StyleBoxFlat, hint_bg, hint_border)
-	for button in [retry_button, tutorial_button]:
+	for button in [retry_button, tutorial_button, revive_decline_button]:
 		_set_style(button.get_theme_stylebox("normal") as StyleBoxFlat, retry_bg, retry_bg)
 		_set_style(button.get_theme_stylebox("pressed") as StyleBoxFlat, accent_color, accent_color)
 		_set_style(button.get_theme_stylebox("hover") as StyleBoxFlat, accent_hover, accent_hover)
-	_set_style(menu_button.get_theme_stylebox("normal") as StyleBoxFlat, panel_bg, panel_border_soft)
-	_set_style(menu_button.get_theme_stylebox("pressed") as StyleBoxFlat, pressed_bg, accent_color)
-	_set_style(menu_button.get_theme_stylebox("hover") as StyleBoxFlat, hover_bg, accent_color)
+	for button in [menu_button, revive_button]:
+		_set_style(button.get_theme_stylebox("normal") as StyleBoxFlat, panel_bg, panel_border_soft)
+		_set_style(button.get_theme_stylebox("pressed") as StyleBoxFlat, pressed_bg, accent_color)
+		_set_style(button.get_theme_stylebox("hover") as StyleBoxFlat, hover_bg, accent_color)
 	_set_label_color(time_caption, caption_color)
 	_set_label_color(score_caption, caption_color)
 	_set_label_color(time_value, text_color)
@@ -124,16 +145,23 @@ func apply_scene_palette(palette: Dictionary, night: bool) -> void:
 	_set_label_color(feedback_label, hint_text)
 	_set_label_color(tutorial_title, text_color)
 	_set_label_color(tutorial_body, caption_color)
+	_set_label_color(revive_title, text_color)
+	_set_label_color(revive_body, caption_color)
 	for triangle in [perfect_start_top, perfect_end_top, perfect_start_bottom, perfect_end_bottom]:
 		_set_label_color(triangle, accent_deep)
 	_set_button_colors(pause_button, text_color, accent_hover)
 	_set_button_colors(retry_button, hint_text, hint_text)
 	_set_button_colors(menu_button, text_color, text_color)
+	_set_button_colors(revive_button, text_color, text_color)
+	_set_button_colors(revive_decline_button, hint_text, hint_text)
 	_set_button_colors(tutorial_button, hint_text, hint_text)
 	feedback_label.add_theme_color_override("font_outline_color", outline_color)
 	charge_marker.color = Color(accent_color.r, accent_color.g, accent_color.b, 0.42)
 	if tutorial_dim != null:
 		tutorial_dim.color = dim_color
+	var revive_dim := $RevivePanel/Dim as ColorRect
+	if revive_dim != null:
+		revive_dim.color = dim_color
 
 
 func _set_style(style: StyleBoxFlat, bg: Color, border: Color) -> void:
@@ -158,12 +186,20 @@ func _set_button_colors(button: Button, color: Color, hover: Color) -> void:
 
 func reset(keep_flash: bool = false) -> void:
 	paused_state = false
+	replay_mode = false
+	replay_restore_skin = false
+	if charge_tween != null and charge_tween.is_valid():
+		charge_tween.kill()
+	charge_suppressed = false
+	charge_hud.position.y = charge_hud_base_y
+	charge_hud.modulate.a = 1.0
+	charge_hud.visible = true
 	set_score(0)
 	set_time(0)
 	time_value.modulate.a = 1.0
 	time_blink_time = 0.0
-	set_pause_text(false)
-	set_charge_visible(true)
+	set_pause_display(false, false, false)
+	charge_bar.visible = true
 	charge_bar.value = 0.0
 	set_charge_marker(0.0, 0.0)
 	set_hint_text(tr("ui.charge_hint"))
@@ -173,6 +209,8 @@ func reset(keep_flash: bool = false) -> void:
 	feedback_label.modulate.a = 1.0
 	feedback_timer = 0.0
 	game_over_panel.visible = false
+	hide_revive_panel()
+	revive_button.disabled = true
 	prepare_result_buttons()
 	if not keep_flash:
 		hide_flash()
@@ -200,16 +238,50 @@ func tick_time_blink(delta: float, blinking: bool, speed: float = 6.0) -> void:
 
 
 func set_pause_text(paused: bool) -> void:
+	set_pause_display(paused, replay_mode, replay_restore_skin)
+
+
+func set_pause_display(paused: bool, replay: bool = false, restore_skin: bool = false) -> void:
 	paused_state = paused
-	pause_button.text = tr("ui.resume" if paused else "ui.pause")
+	replay_mode = replay
+	replay_restore_skin = restore_skin
+	if replay:
+		pause_button.text = tr("replay.skin_original" if restore_skin else "replay.skin_current")
+	else:
+		pause_button.text = tr("ui.resume" if paused else "ui.pause")
 
 
-func set_charge_visible(value: bool) -> void:
-	charge_hud.visible = true
-	charge_bar.visible = true
+func set_charge_suppressed(value: bool, immediate: bool = false) -> void:
+	if charge_hud == null or value == charge_suppressed:
+		return
+	charge_suppressed = value
+	if charge_tween != null and charge_tween.is_valid():
+		charge_tween.kill()
+	if value:
+		charge_hud.visible = true
+		charge_hud.position.y = charge_hud_base_y
+		charge_hud.modulate.a = 1.0
+		if immediate:
+			charge_hud.visible = false
+			return
+		charge_tween = create_tween()
+		charge_tween.tween_property(charge_hud, "modulate:a", 0.0, 0.18)
+		charge_tween.parallel().tween_property(charge_hud, "position:y", charge_hud_base_y + 28.0, 0.18)
+		charge_tween.tween_callback(_finish_charge_suppression)
+	else:
+		charge_hud.position.y = charge_hud_base_y
+		charge_hud.modulate.a = 1.0
+		charge_hud.visible = true
+
+
+func _finish_charge_suppression() -> void:
+	if charge_suppressed and charge_hud != null:
+		charge_hud.visible = false
 
 
 func set_charge_value(value: float) -> void:
+	if charge_suppressed:
+		return
 	charge_bar.value = value
 
 
@@ -295,6 +367,23 @@ func show_pause_buttons() -> void:
 
 func hide_result_panel() -> void:
 	game_over_panel.visible = false
+
+
+func set_revive_available(enabled: bool) -> void:
+	revive_button.disabled = not enabled
+	revive_button.tooltip_text = "" if enabled else tr("ui.revive_unavailable")
+
+
+func show_revive_choice(enabled: bool) -> void:
+	game_over_panel.visible = false
+	revive_panel.visible = true
+	revive_button.disabled = not enabled
+	revive_decline_button.disabled = false
+	revive_button.tooltip_text = "" if enabled else tr("ui.revive_unavailable")
+
+
+func hide_revive_panel() -> void:
+	revive_panel.visible = false
 
 
 func set_result_progress(progress: float) -> void:

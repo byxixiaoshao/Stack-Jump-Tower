@@ -4,7 +4,7 @@
 # 代码由 opencode/big-pickle 生成；项目实际开始开发时间：2026-11-27 00:46（本地时间）。
 extends Node3D
 
-enum State { IDLE, CHARGING, FLYING, FALLING, GAME_OVER }
+enum State { IDLE, CHARGING, FLYING, REVIVE_CHOICE, FALLING, GAME_OVER }
 enum SettlePhase { NONE, ZOOM, ORBIT, BUTTONS, READY }
 
 @export_group("Settle Rotation")
@@ -27,12 +27,12 @@ enum SettlePhase { NONE, ZOOM, ORBIT, BUTTONS, READY }
 @export_range(0.0, 1.0, 0.01) var fog_gray_night: float = 0.14
 
 const BLOCK_HEIGHT: float = 0.6
-const MIN_JUMP: float = 1.8
-const MAX_JUMP: float = 6.5
+const MIN_JUMP: float = 2.4
+const MAX_JUMP: float = 4.2
 const CHARGE_SECONDS: float = 1.75
 const FLIGHT_SECONDS: float = 0.68
-const PERFECT_DISTANCE: float = 0.18
-const PERFECT_FLOOR: float = 0.028
+const PERFECT_DISTANCE: float = 0.20
+const PERFECT_FLOOR: float = 0.055
 const CLOSE_RATIO: float = 0.24
 const GOOD_RATIO: float = 0.45
 const EDGE_RATIO: float = 0.66
@@ -42,6 +42,14 @@ const LAUNCH_OFFSET_RANGE: float = 0.12
 const NEAR_WINDOW_BONUS: float = 1.12
 const FAR_WINDOW_PENALTY: float = 0.92
 const FAR_CHARGE_SPEED: float = 1.05
+const DIFFICULTY_BLOCK_CAP: float = 40.0
+const DIFFICULTY_SCORE_CAP: float = 400.0
+const DIFFICULTY_BLOCK_WEIGHT: float = 0.68
+const DIFFICULTY_SCORE_WEIGHT: float = 0.32
+const DIFFICULTY_SPEED_BONUS: float = 0.45
+const STREAK_SPEED_STEP: float = 0.06
+const STREAK_SPEED_CAP: float = 6.0
+const DIFFICULTY_WINDOW_TIGHTEN: float = 0.78
 const SETTLE_BUTTON_SECONDS: float = 0.62
 const GAME_OVER_FADE_SECONDS: float = 0.70
 const TUTORIAL_CONFIG := "user://tutorial.cfg"
@@ -71,6 +79,8 @@ var fly_dir := Vector3(0.0, 0.0, -1.0)
 var flight_distance: float = 0.0
 var game_over_at_msec: int = 0
 var perfect_streak: int = 0
+var revive_used: bool = false
+var revive_pending: bool = false
 
 var top_center := Vector3.ZERO
 var top_size := Vector3(2.4, BLOCK_HEIGHT, 2.4)
@@ -85,6 +95,8 @@ var settle_time: float = 0.0
 var transition_busy: bool = false
 var pending_flash_action: String = ""
 var replay_mode: bool = false
+var replay_run_data: Dictionary = {}
+var replay_restore_skin: bool = false
 var replay_scroll_offset: float = 0.0
 var replay_scroll_min: float = -2.0
 var replay_scroll_max: float = 2.0
@@ -108,6 +120,7 @@ var launcher_fade_active: bool = false
 var landing_flashes: Array[Dictionary] = []
 
 @onready var ui: CanvasLayer = $UI
+@onready var pause_button: Button = $UI/Header/PauseButton
 @onready var world_environment: WorldEnvironment = $WorldEnvironment
 @onready var blur: ColorRect = $BlurLayer/BlurRect
 @onready var fog_material: ShaderMaterial = $FogLayer/FogRect.material as ShaderMaterial
@@ -140,10 +153,12 @@ func _ready() -> void:
 	apply_scene_mode()
 	ui.connect("restart_requested", Callable(self, "request_restart"))
 	ui.connect("menu_requested", Callable(self, "request_main_menu"))
-	ui.connect("pause_toggled", Callable(self, "toggle_pause"))
+	ui.connect("pause_toggled", Callable(self, "_on_pause_button_pressed"))
 	ui.connect("flash_peak", Callable(self, "_on_flash_peak"))
 	ui.connect("flash_finished", Callable(self, "finish_flash"))
 	ui.connect("tutorial_dismissed", Callable(self, "dismiss_tutorial"))
+	ui.connect("revive_requested", Callable(self, "request_revive"))
+	ui.connect("revive_declined", Callable(self, "decline_revive"))
 	stack_camera.connect("settle_finished", Callable(self, "_on_settle_finished"))
 
 	block_factory.call("setup")
@@ -330,7 +345,7 @@ func build_run_finish_data(reason: String = "miss") -> Dictionary:
 	return {
 		"score": score,
 		"duration_ms": elapsed_msec,
-		"blocks_count": blocks.size(),
+		"blocks_count": all_block_states.size(),
 		"perfect_streak": perfect_streak,
 		"skin_id": current_skin_id(),
 		"color_phase": color_phase,
@@ -339,6 +354,8 @@ func build_run_finish_data(reason: String = "miss") -> Dictionary:
 		"active_platform_index": active_platform_index,
 		"platforms": platform_states(),
 		"final_blocks": collect_final_blocks(),
+		"revived": revive_used,
+		"revive_count": 1 if revive_used else 0,
 		"ended_reason": reason
 	}
 
@@ -377,6 +394,10 @@ func refresh_block_palette() -> void:
 
 
 func _on_skin_changed(_skin_id: String) -> void:
+	if replay_mode:
+		_apply_replay_skin(replay_restore_skin)
+		_rebuild_replay_blocks()
+		return
 	refresh_block_palette()
 	for i in range(blocks.size()):
 		var block := blocks[i]
@@ -465,8 +486,15 @@ func update_elapsed_time() -> void:
 	ui.call("set_time", elapsed_msec)
 
 
+func _on_pause_button_pressed() -> void:
+	if replay_mode:
+		_toggle_replay_skin(not replay_restore_skin)
+		return
+	toggle_pause()
+
+
 func toggle_pause() -> void:
-	if state == State.GAME_OVER or transition_busy:
+	if replay_mode or state == State.GAME_OVER or state == State.REVIVE_CHOICE or transition_busy:
 		return
 	paused = not paused
 	play_sound("pause")
@@ -476,7 +504,13 @@ func toggle_pause() -> void:
 	else:
 		paused_total_msec += maxi(0, Time.get_ticks_msec() - pause_start_msec)
 		ui.call("hide_result_panel")
-	ui.call("set_pause_text", paused)
+	ui.call("set_pause_display", paused, false, false)
+
+
+func pick_launcher_platform_index() -> int:
+	if launcher_platforms.is_empty():
+		return 0
+	return randi() % launcher_platforms.size()
 
 
 func get_platform_axis(index: int) -> Vector2:
@@ -509,22 +543,44 @@ func get_launch_distance() -> float:
 
 
 func get_distance_pressure() -> float:
-	return clampf(inverse_lerp(MIN_JUMP, MAX_JUMP, get_launch_distance()), 0.0, 1.0)
+	return get_distance_pressure_for(get_launch_distance())
+
+
+func get_distance_pressure_for(distance: float) -> float:
+	return clampf(inverse_lerp(MIN_JUMP, MAX_JUMP, distance), 0.0, 1.0)
+
+
+func get_required_charge(distance: float) -> float:
+	return get_distance_pressure_for(distance)
+
+
+func get_difficulty_pressure() -> float:
+	var block_pressure: float = clampf(float(all_block_states.size()) / DIFFICULTY_BLOCK_CAP, 0.0, 1.0)
+	var score_pressure: float = clampf(float(score) / DIFFICULTY_SCORE_CAP, 0.0, 1.0)
+	return clampf(block_pressure * DIFFICULTY_BLOCK_WEIGHT + score_pressure * DIFFICULTY_SCORE_WEIGHT, 0.0, 1.0)
+
+
+func get_charge_speed_factor() -> float:
+	var distance_speed: float = lerpf(1.0, FAR_CHARGE_SPEED, get_distance_pressure())
+	var difficulty_bonus: float = get_difficulty_pressure() * DIFFICULTY_SPEED_BONUS
+	var streak_bonus: float = minf(float(perfect_streak), STREAK_SPEED_CAP) * STREAK_SPEED_STEP
+	return distance_speed * (1.0 + difficulty_bonus + streak_bonus)
 
 
 func get_perfect_window(distance: float) -> float:
 	var support_size: float = minf(top_size.x, top_size.z)
-	var distance_pressure: float = clampf(inverse_lerp(MIN_JUMP, MAX_JUMP, distance), 0.0, 1.0)
+	var distance_pressure: float = get_distance_pressure_for(distance)
 	var distance_factor: float = lerpf(NEAR_WINDOW_BONUS, FAR_WINDOW_PENALTY, distance_pressure)
+	var difficulty_factor: float = lerpf(1.0, DIFFICULTY_WINDOW_TIGHTEN, get_difficulty_pressure())
 	return maxf(
-		PERFECT_FLOOR,
-		PERFECT_DISTANCE / (1.0 + float(perfect_streak) * 0.5) * clampf(support_size / 2.4, 0.5, 1.0) * distance_factor
+		PERFECT_FLOOR * difficulty_factor,
+		PERFECT_DISTANCE * clampf(support_size / 2.4, 0.65, 1.0) * distance_factor * difficulty_factor
 	)
 
 
 func update_charge_marker() -> void:
 	var target_distance: float = get_launch_distance()
-	var required_charge: float = clampf(inverse_lerp(MIN_JUMP, MAX_JUMP, target_distance), 0.0, 1.0)
+	var required_charge: float = get_required_charge(target_distance)
 	var half_window: float = maxf(get_perfect_window(target_distance) / maxf(MAX_JUMP - MIN_JUMP, 0.001), 0.006)
 	ui.call("set_charge_marker", required_charge, half_window)
 
@@ -544,10 +600,15 @@ func reset_game() -> void:
 	clear_landing_flashes()
 	restore_launcher_fade()
 	flying_block = null
-	active_platform_index = 0
+	active_platform_index = pick_launcher_platform_index()
 
 	state = State.IDLE
 	score = 0
+	revive_used = false
+	revive_pending = false
+	replay_mode = false
+	replay_restore_skin = false
+	replay_run_data.clear()
 	charge = 0.0
 	charge_direction = 1.0
 	paused = false
@@ -571,6 +632,8 @@ func reset_game() -> void:
 		platform.call("reset_position", tower_base.global_position)
 
 	ui.call("reset", transition_busy)
+	ui.call("set_charge_suppressed", false, true)
+	ui.call("set_pause_display", false, false, false)
 	stack_camera.call("reset_rig")
 	blur.call("set_amount", blur_idle_amount)
 	tower_base_body.material_override = tower_material(block_palette[color_phase % block_palette.size()], Vector3(2.4, BLOCK_HEIGHT, 2.4))
@@ -615,9 +678,29 @@ func replay_color(index: int) -> Color:
 	return Color("#F5F5F3")
 
 
-func enter_replay(run: Dictionary) -> void:
-	replay_mode = true
-	reset_rotation_rig()
+func _apply_replay_skin(restore: bool) -> void:
+	var manager := get_node_or_null("/root/SkinManager")
+	if manager == null:
+		return
+	if restore and not replay_run_data.is_empty():
+		block_factory.call("apply_skin", manager.call("get_skin", String(replay_run_data.get("skin_id", ""))))
+		var restored: Array[Color] = []
+		var palette_value: Variant = replay_run_data.get("palette", [])
+		if palette_value is Array:
+			for value in palette_value:
+				if value is Color:
+					restored.append(value)
+				elif value is String:
+					restored.append(Color(value))
+		if not restored.is_empty():
+			block_palette = restored
+		color_phase = int(replay_run_data.get("color_phase", 0)) % maxi(block_palette.size(), 1)
+		return
+	block_factory.call("apply_skin", manager.call("get_current_skin"))
+	refresh_block_palette()
+
+
+func _clear_replay_blocks() -> void:
 	for block in blocks:
 		block.queue_free()
 	blocks.clear()
@@ -625,19 +708,13 @@ func enter_replay(run: Dictionary) -> void:
 	debris.call("clear")
 	impact.call("clear")
 	clear_landing_flashes()
-	restore_launcher_fade()
-	flying_block = null
-	state = State.GAME_OVER
-	settle_phase = SettlePhase.READY
-	paused = false
-	transition_busy = false
-	launcher_block.visible = false
-	for platform in launcher_platforms:
-		platform.visible = false
 
+
+func _rebuild_replay_blocks() -> void:
+	_clear_replay_blocks()
 	var details: Dictionary = {}
 	var block_entries: Array = []
-	var blocks_value: Variant = run.get("blocks", [])
+	var blocks_value: Variant = replay_run_data.get("blocks", [])
 	if blocks_value is Array:
 		block_entries = blocks_value
 		for entry in block_entries:
@@ -645,22 +722,27 @@ func enter_replay(run: Dictionary) -> void:
 				var detail: Dictionary = entry
 				details[int(detail.get("index", -1))] = detail
 	var final_entries: Array = []
-	var final_value: Variant = run.get("final_blocks", [])
+	var final_value: Variant = replay_run_data.get("final_blocks", [])
 	if final_value is Array:
 		final_entries = final_value
 	if final_entries.size() < block_entries.size():
 		final_entries = block_entries
 
 	var base_origin := Vector3.ZERO
-	var base_value: Variant = run.get("tower_base_transform", {})
+	var base_value: Variant = replay_run_data.get("tower_base_transform", {})
 	if base_value is Dictionary:
 		base_origin = vec3_from((base_value as Dictionary).get("origin", {}))
 	tower_base.global_position = base_origin
-	var base_scale := vec3_from(run.get("tower_base_scale", {}))
+	var base_scale := vec3_from(replay_run_data.get("tower_base_scale", {}))
 	if base_scale.x > 0.01 and base_scale.y > 0.01 and base_scale.z > 0.01:
 		tower_base.scale = base_scale
 
-	var fallback_size := vec3_from(run.get("top_size", {}))
+	tower_base_body.material_override = tower_material(block_palette[color_phase % maxi(block_palette.size(), 1)], Vector3(2.4, BLOCK_HEIGHT, 2.4))
+	tower_base_body.material_overlay = block_factory.call("make_outline_material")
+	set_tower_offset(tower_base, tower_base.position)
+	pedestal_body.material_overlay = block_factory.call("make_outline_material")
+
+	var fallback_size := vec3_from(replay_run_data.get("top_size", {}))
 	if fallback_size.x <= 0.01 or fallback_size.y <= 0.01 or fallback_size.z <= 0.01:
 		fallback_size = Vector3(2.4, BLOCK_HEIGHT, 2.4)
 	top_center = base_origin
@@ -693,6 +775,38 @@ func enter_replay(run: Dictionary) -> void:
 
 	replay_scroll_min = replay_min_y - top_center.y - 0.8
 	replay_scroll_max = replay_max_y - top_center.y + 0.8
+
+
+func _toggle_replay_skin(enabled: bool) -> void:
+	if not replay_mode or replay_run_data.is_empty():
+		return
+	replay_restore_skin = enabled
+	ui.call("set_pause_display", false, true, enabled)
+	_apply_replay_skin(enabled)
+	_rebuild_replay_blocks()
+	stack_camera.call("reset_rig")
+	stack_camera.call("tick_follow", 1.0, top_center.y)
+	play_sound("ui")
+
+
+func enter_replay(run: Dictionary) -> void:
+	replay_mode = true
+	replay_run_data = run.duplicate(true)
+	replay_restore_skin = false
+	reset_rotation_rig()
+	_apply_replay_skin(false)
+	restore_launcher_fade()
+	flying_block = null
+	state = State.GAME_OVER
+	settle_phase = SettlePhase.READY
+	paused = false
+	transition_busy = false
+	launcher_block.visible = false
+	for platform in launcher_platforms:
+		platform.visible = false
+
+	_rebuild_replay_blocks()
+
 	replay_scroll_offset = 0.0
 	replay_target_scroll = 0.0
 	replay_scroll_from = 0.0
@@ -709,6 +823,8 @@ func enter_replay(run: Dictionary) -> void:
 	ui.call("set_time", elapsed_msec)
 	ui.call("set_hint_text", tr("replay.hint"))
 	ui.call("set_hint_visible", true)
+	ui.call("set_charge_suppressed", true, true)
+	ui.call("set_pause_display", false, true, false)
 	var retry_button := get_node_or_null("UI/GameOverPanel/RetryButton") as Button
 	if retry_button != null:
 		retry_button.visible = false
@@ -738,12 +854,10 @@ func spawn_launcher() -> void:
 	launcher_block_body.material_override = block_material(block_palette[(blocks.size() + 1 + color_phase) % block_palette.size()], top_size)
 	add_stencil_outline(launcher_block_body)
 	ui.call("set_charge_value", 0.0)
-	ui.call("set_charge_visible", true)
 	update_charge_marker()
 
 
 func start_charge() -> void:
-	play_sound("charge")
 	state = State.CHARGING
 	if not timer_started:
 		timer_started = true
@@ -752,11 +866,12 @@ func start_charge() -> void:
 		paused_total_msec = 0
 		elapsed_msec = 0
 		ui.call("set_time", 0)
-	charge = 0.0
+	charge = 0.012
 	charge_direction = 1.0
-	ui.call("set_charge_visible", true)
-	ui.call("set_charge_value", 0.0)
+	ui.call("set_charge_suppressed", false, true)
+	ui.call("set_charge_value", charge)
 	update_charge_marker()
+	play_sound("charge")
 
 
 func launch_block() -> void:
@@ -764,7 +879,6 @@ func launch_block() -> void:
 		return
 	play_sound("launch")
 	state = State.FLYING
-	ui.call("set_charge_visible", false)
 	var power: float = clampf(charge, 0.0, 1.0)
 	charge = 0.0
 
@@ -794,11 +908,9 @@ func resolve_landing() -> void:
 	var overlap_z: float = top_size.z - dz
 
 	if overlap_x <= FAIL_OVERLAP or overlap_z <= FAIL_OVERLAP:
-		state = State.FALLING
-		fall_velocity = 0.0
-		fall_drift = fly_dir * 1.3
 		show_feedback(tr("feedback.miss"), Color(0.42, 0.45, 0.46))
 		play_sound("hit", -2.0)
+		offer_revive()
 		return
 
 	var new_size := top_size
@@ -807,12 +919,12 @@ func resolve_landing() -> void:
 	var support_size: float = minf(top_size.x, top_size.z)
 	var offset_ratio: float = offset_length / maxf(support_size, 0.001)
 	var perfect_window: float = get_perfect_window(flight_distance)
-	var distance_tag: String = tr("feedback.long") if flight_distance >= MAX_JUMP * 0.55 else ""
+	var distance_tag: String = tr("feedback.long") if flight_distance >= lerpf(MIN_JUMP, MAX_JUMP, 0.62) else ""
 	var gain: int = 0
 
 	if offset_length < perfect_window:
 		perfect_streak += 1
-		gain = 1 << perfect_streak
+		gain = mini(perfect_streak + 1, 10)
 		score += gain
 		new_center.y = top_center.y + BLOCK_HEIGHT
 		show_feedback(tr("feedback.perfect") % [gain, distance_tag], ACCENT_COLOR)
@@ -853,6 +965,7 @@ func resolve_landing() -> void:
 	spawn_landing_flash(placed)
 	blocks.append(placed)
 	placed.set_meta("block_index", blocks.size() - 1)
+	var block_index: int = all_block_states.size()
 	var landing_grade: String = "perfect"
 	if not landed_perfect:
 		if offset_ratio >= EDGE_RATIO:
@@ -867,7 +980,7 @@ func resolve_landing() -> void:
 	if records != null:
 		var pattern_offset_value: Vector2 = block_factory.get("pattern_offset")
 		records.call("record_block", {
-			"index": blocks.size() - 1,
+			"index": block_index,
 			"position": vec3_data(new_center),
 			"scale": vec3_data(new_size),
 			"rotation": vec3_data(placed.rotation),
@@ -890,7 +1003,7 @@ func resolve_landing() -> void:
 		})
 
 	all_block_states.append({
-		"index": blocks.size() - 1,
+		"index": block_index,
 		"position": vec3_data(new_center),
 		"scale": vec3_data(new_size),
 		"rotation": vec3_data(placed.rotation),
@@ -905,12 +1018,81 @@ func resolve_landing() -> void:
 		old.queue_free()
 
 	flying_block = null
-	active_platform_index = (active_platform_index + 1) % launcher_platforms.size()
+	active_platform_index = pick_launcher_platform_index()
 
 	ui.call("set_score", score)
 	spawn_launcher()
 	update_charge_marker()
 	state = State.IDLE
+
+
+func can_offer_revive() -> bool:
+	return not replay_mode and not revive_used and not revive_pending
+
+
+func offer_revive() -> void:
+	state = State.REVIVE_CHOICE
+	fall_velocity = 0.0
+	fall_drift = Vector3.ZERO
+	revive_pending = false
+	ui.call("set_hint_visible", false)
+	ui.call("set_charge_suppressed", true)
+	ui.call("show_revive_choice", can_offer_revive())
+	if not can_offer_revive():
+		resume_fall()
+
+
+func request_revive() -> void:
+	if state != State.REVIVE_CHOICE or revive_pending or revive_used or replay_mode:
+		return
+	play_sound("ui")
+	ui.call("hide_revive_panel")
+	apply_revive()
+
+
+func decline_revive() -> void:
+	if state != State.REVIVE_CHOICE or revive_pending:
+		return
+	play_sound("ui")
+	resume_fall()
+
+
+func resume_fall() -> void:
+	if state != State.REVIVE_CHOICE:
+		return
+	revive_pending = false
+	ui.call("hide_revive_panel")
+	ui.call("set_hint_visible", false)
+	state = State.FALLING
+	fall_velocity = 0.0
+	fall_drift = fly_dir * 1.3
+
+
+func apply_revive() -> void:
+	if state != State.REVIVE_CHOICE:
+		return
+	revive_used = true
+	revive_pending = false
+	flying_block = null
+	perfect_streak = 0
+	charge = 0.0
+	charge_direction = 1.0
+	fall_velocity = 0.0
+	fall_drift = Vector3.ZERO
+	flight_t = 0.0
+	ui.call("hide_revive_panel")
+	ui.call("set_charge_suppressed", false, true)
+	ui.call("set_score", score)
+	ui.call("set_hint_text", tr("ui.charge_hint"))
+	ui.call("set_hint_visible", true)
+	var records := get_run_records()
+	if records != null:
+		records.call("mark_revived")
+	restore_launcher_fade()
+	spawn_launcher()
+	update_charge_marker()
+	state = State.IDLE
+	ui.call("show_feedback", tr("ui.revive_granted"), ACCENT_COLOR)
 
 
 func end_game() -> void:
@@ -926,10 +1108,10 @@ func end_game() -> void:
 	if records != null:
 		records.call("finish_run", build_run_finish_data())
 	paused = false
-	ui.call("set_pause_text", false)
+	ui.call("set_pause_display", false, false, false)
+	ui.call("set_charge_suppressed", true)
 	ui.call("set_hint_text", "")
 	ui.call("set_hint_visible", false)
-	ui.call("set_charge_visible", false)
 	ui.call("hide_feedback")
 	settle_phase = SettlePhase.ZOOM
 	settle_time = 0.0
@@ -1012,6 +1194,7 @@ func _on_settle_finished() -> void:
 		return
 	settle_phase = SettlePhase.BUTTONS
 	settle_time = 0.0
+	play_sound("gameover", -3.0)
 	ui.call("show_result_buttons")
 
 
@@ -1184,8 +1367,41 @@ func is_release(event: InputEvent) -> bool:
 	return false
 
 
+func is_pointer_over_pause_button(event: InputEvent) -> bool:
+	var point := Vector2.ZERO
+	if event is InputEventMouseButton:
+		point = (event as InputEventMouseButton).position
+	elif event is InputEventScreenTouch:
+		point = (event as InputEventScreenTouch).position
+	else:
+		return false
+	return pause_button != null and pause_button.visible and pause_button.get_global_rect().has_point(point)
+
+
+func _input(event: InputEvent) -> void:
+	if paused or replay_mode or state == State.REVIVE_CHOICE:
+		return
+	if bool(ui.call("is_tutorial_visible")):
+		return
+	if event is InputEventKey:
+		var focus_owner := get_viewport().gui_get_focus_owner()
+		if focus_owner is Button and focus_owner.visible:
+			return
+	if is_pointer_over_pause_button(event):
+		return
+	if state == State.IDLE and is_press(event):
+		start_charge()
+		get_viewport().set_input_as_handled()
+		return
+	if state == State.CHARGING and is_release(event):
+		launch_block()
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if paused:
+		return
+	if state == State.REVIVE_CHOICE:
 		return
 	if replay_mode:
 		if event is InputEventKey and not event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
@@ -1234,11 +1450,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventKey and not event.pressed and not event.echo and event.keycode == KEY_R:
 			request_restart()
 		return
-	if state == State.IDLE and is_press(event):
-		start_charge()
-		return
-	if state == State.CHARGING and is_release(event):
-		launch_block()
 
 
 func get_blur_target() -> float:
@@ -1255,6 +1466,8 @@ func get_blur_target() -> float:
 			return blur_charging_amount
 		State.FLYING:
 			return blur_flying_amount
+		State.REVIVE_CHOICE:
+			return blur_falling_amount
 		State.FALLING:
 			return blur_falling_amount
 		State.GAME_OVER:
@@ -1270,6 +1483,11 @@ func _process(delta: float) -> void:
 	blur.call("set_target", blur_target)
 	blur.call("tick", delta, blur_speed)
 	if paused:
+		return
+
+	if state == State.REVIVE_CHOICE:
+		ui.call("tick_time_blink", delta, true)
+		ui.call("tick_feedback", delta)
 		return
 
 	update_elapsed_time()
@@ -1290,7 +1508,7 @@ func _process(delta: float) -> void:
 			if not replay_mode:
 				update_charge_marker()
 		State.CHARGING:
-			var speed_factor: float = lerpf(1.0, FAR_CHARGE_SPEED, get_distance_pressure())
+			var speed_factor: float = get_charge_speed_factor()
 			charge += charge_direction * delta * speed_factor / CHARGE_SECONDS
 			if charge >= 1.0:
 				charge = 1.0
