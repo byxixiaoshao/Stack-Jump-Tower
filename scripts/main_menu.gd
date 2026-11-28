@@ -70,12 +70,9 @@ var privacy_reopening: bool = false
 @onready var history_next_button: Button = $HistoryPopup/HistoryNav/HistoryNext
 @onready var history_close_button: Button = $HistoryPopup/CloseButton
 @onready var flash_overlay: ColorRect = $FlashOverlay
-@onready var fade_in_rect: ColorRect = $FadeIn
 
 
 func _ready() -> void:
-	fade_in_rect.visible = true
-	fade_in_rect.modulate.a = 1.0
 	intro_nodes = [$Title, $PlayButton, $SkinButton, $HistoryButton, $LanguageButton, $PrivacyButton, $MusicButton, $ThemeButton]
 	ResourceLoader.load_threaded_request(GAME_SCENE_PATH)
 	current_locale = default_locale()
@@ -106,10 +103,6 @@ func _ready() -> void:
 		manager.connect("scene_mode_changed", Callable(self, "_on_scene_mode_changed"))
 	privacy_accept_button.pressed.connect(func() -> void: choose_privacy(true))
 	privacy_decline_button.pressed.connect(func() -> void: choose_privacy(false))
-	var fade_tween := create_tween()
-	fade_tween.tween_property(fade_in_rect, "modulate:a", 0.0, 0.45)\
-		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	fade_tween.tween_callback(func() -> void: fade_in_rect.visible = false)
 	var tween := create_tween().set_parallel(true)
 	for node in intro_nodes:
 		node.modulate.a = 0.0

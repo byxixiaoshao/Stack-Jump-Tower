@@ -25,6 +25,7 @@ config/icon="res://assets/icons/icon.svg"
 SkinManager="*res://scripts/skin_manager.gd"
 SoundManager="*res://scripts/sound_manager.gd"
 RunRecords="*res://scripts/run_records.gd"
+SceneTransition="*res://scripts/scene_transition.gd"
 
 [display]
 

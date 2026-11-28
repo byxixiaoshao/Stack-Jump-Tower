@@ -9,6 +9,7 @@ const AUDIO_PATH := "res://assets/audio/sfx/Bicy.wav"
 const TITLE_TEXT := "Bicy Studio"
 const TYPE_INTERVAL := 0.08
 const SKIP_FADE_SECONDS := 0.18
+const FINISH_FADE_SECONDS := 0.55
 
 var _tween: Tween
 var _finished := false
@@ -18,7 +19,6 @@ var _sound_fading := false
 @onready var _studio_logo: TextureRect = $Center/StudioLogo
 @onready var _title: Label = $Center/Title
 @onready var _godot: Label = $GodotLabel
-@onready var _fade: ColorRect = $Fade
 @onready var _type_sound: AudioStreamPlayer = $TypeSound
 
 
@@ -29,7 +29,6 @@ func _ready() -> void:
 	_title.text = TITLE_TEXT
 	_title.visible_characters = 0
 	_godot.modulate.a = 0.0
-	_fade.color = Color(0.0, 0.0, 0.0, 0.0)
 	var stream := load(AUDIO_PATH) as AudioStream
 	if stream != null:
 		_type_sound.stream = stream
@@ -50,10 +49,7 @@ func _play_intro() -> void:
 	_tween.tween_property(_godot, "modulate:a", 1.0, 0.50)\
 		.set_delay(1.20).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_tween.chain().tween_interval(0.90)
-	_tween.chain().tween_callback(_fade_out_sound)
-	_tween.chain().tween_property(_fade, "color:a", 1.0, 0.55)\
-		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	_tween.chain().tween_callback(_finish)
+	_tween.chain().tween_callback(_go_to_menu.bind(FINISH_FADE_SECONDS))
 
 
 func _play_type_sound() -> void:
@@ -98,19 +94,20 @@ func _skip() -> void:
 	_finished = true
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
-	_fade_out_sound()
 	_title.visible_characters = -1
 	_studio_logo.modulate.a = 1.0
 	_godot.modulate.a = 1.0
-	var tween := create_tween()
-	tween.tween_property(_fade, "color:a", 1.0, SKIP_FADE_SECONDS)\
-		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	tween.tween_callback(_finish)
+	_go_to_menu(SKIP_FADE_SECONDS)
 
 
-func _finish() -> void:
+func _go_to_menu(duration: float) -> void:
 	if _transitioning:
 		return
 	_transitioning = true
-	_stop_type_sound()
-	get_tree().change_scene_to_file(MAIN_MENU_PATH)
+	_finished = true
+	_fade_out_sound()
+	var transition := get_node_or_null("/root/SceneTransition")
+	if transition != null:
+		transition.call("fade_to_scene", MAIN_MENU_PATH, duration)
+	else:
+		get_tree().change_scene_to_file(MAIN_MENU_PATH)
