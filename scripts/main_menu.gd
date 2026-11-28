@@ -847,6 +847,9 @@ func clear_local_data() -> void:
 	var records := get_node_or_null("/root/RunRecords")
 	if records != null:
 		records.call("clear_all_data")
+	var achievements := get_node_or_null("/root/AchievementManager")
+	if achievements != null:
+		achievements.call("reset_all")
 	var sound := get_node_or_null("/root/SoundManager")
 	if sound != null:
 		sound.call("reset_music_preference")
