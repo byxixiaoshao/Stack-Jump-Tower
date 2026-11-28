@@ -38,6 +38,10 @@ const CHARGE_CORRECTION_FLOOR: float = 0.055
 const CLOSE_RATIO: float = 0.24
 const GOOD_RATIO: float = 0.45
 const EDGE_RATIO: float = 0.66
+const TIER_SLIGHT_STEP: float = 0.35
+const TIER_CLOSE_STEP: float = 0.9
+const TIER_GOOD_STEP: float = 1.6
+const TIER_OFFSET_STEP: float = 2.6
 const FAIL_OVERLAP: float = 0.04
 const PLATFORM_RADIAL_JITTER: float = 0.40
 const LAUNCH_OFFSET_RANGE: float = 0.12
@@ -1109,18 +1113,29 @@ func resolve_landing() -> void:
 		var mid_x: float = (top_center.x + landing.x) * 0.5
 		var mid_z: float = (top_center.z + landing.z) * 0.5
 		new_center = Vector3(mid_x, top_center.y + BLOCK_HEIGHT, mid_z)
-		var tier_text := tr("feedback.good")
-		var tier_color := Color(0.32, 0.40, 0.40)
+		var tier_base: float = get_charge_correction_window(flight_distance)
+		var tier_span: float = maxf(tier_base - perfect_window, 0.04)
+		var tier_index: int = 4
 		if offset_ratio >= EDGE_RATIO:
-			tier_text = tr("feedback.edge")
-			tier_color = Color(0.36, 0.36, 0.36)
-		elif offset_ratio >= GOOD_RATIO:
-			tier_text = tr("feedback.offset")
-			tier_color = Color(0.34, 0.38, 0.39)
-		elif offset_ratio >= CLOSE_RATIO:
-			tier_text = tr("feedback.close")
-			tier_color = Color(0.29, 0.50, 0.48)
-		show_feedback(tier_text + distance_tag, tier_color)
+			tier_index = 5
+		elif offset_length < tier_base + tier_span * TIER_SLIGHT_STEP:
+			tier_index = 0
+		elif offset_length < tier_base + tier_span * TIER_CLOSE_STEP:
+			tier_index = 1
+		elif offset_length < tier_base + tier_span * TIER_GOOD_STEP:
+			tier_index = 2
+		elif offset_length < tier_base + tier_span * TIER_OFFSET_STEP:
+			tier_index = 3
+		var tier_keys := ["feedback.slight", "feedback.close", "feedback.good", "feedback.offset", "feedback.wide", "feedback.edge"]
+		var tier_colors := [
+			Color(0.29, 0.50, 0.48),
+			Color(0.30, 0.47, 0.46),
+			Color(0.32, 0.44, 0.43),
+			Color(0.32, 0.40, 0.40),
+			Color(0.34, 0.38, 0.39),
+			Color(0.36, 0.36, 0.36)
+		]
+		show_feedback(tr(tier_keys[tier_index]) + distance_tag, tier_colors[tier_index])
 
 	var color: Color = block_palette[(blocks.size() + 1 + color_phase) % block_palette.size()]
 	var landed_perfect: bool = offset_length < perfect_window

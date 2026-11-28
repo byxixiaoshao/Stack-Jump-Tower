@@ -51,10 +51,12 @@ tutorial.body,"按下即开始蓄力，松手发射。\n方块落在平台上，
 tutorial.got_it,知道了,GOT IT
 feedback.miss,失误,MISS
 feedback.perfect,"完美 +%d%s","PERFECT +%d%s"
-feedback.good,"不错 +1","GOOD +1"
-feedback.edge,"边缘 +1","EDGE +1"
-feedback.offset,"偏移 +1","OFFSET +1"
+feedback.slight,"微偏 +1","SLIGHT +1"
 feedback.close,"接近 +1","CLOSE +1"
+feedback.good,"不错 +1","GOOD +1"
+feedback.offset,"偏移 +1","OFFSET +1"
+feedback.wide,"大幅 +1","WIDE +1"
+feedback.edge,"边缘 +1","EDGE +1"
 feedback.long," · 远投"," · LONG"
 preview.base,基底,BASE
 preview.block,方块,BLOCK
