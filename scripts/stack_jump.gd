@@ -30,9 +30,11 @@ const BLOCK_HEIGHT: float = 0.6
 const MIN_JUMP: float = 2.4
 const MAX_JUMP: float = 4.2
 const CHARGE_SECONDS: float = 1.75
+const CHARGE_STEPS: int = 10
 const FLIGHT_SECONDS: float = 0.68
 const PERFECT_DISTANCE: float = 0.20
 const PERFECT_FLOOR: float = 0.055
+const PERFECT_CUT_TOLERANCE: float = 0.02
 const CLOSE_RATIO: float = 0.24
 const GOOD_RATIO: float = 0.45
 const EDGE_RATIO: float = 0.66
@@ -674,8 +676,18 @@ func get_distance_pressure_for(distance: float) -> float:
 	return clampf(inverse_lerp(MIN_JUMP, MAX_JUMP, distance), 0.0, 1.0)
 
 
+func charge_step_for_value(value: float) -> int:
+	var scaled: float = clampf(value, 0.0, 1.0) * float(CHARGE_STEPS)
+	return clampi(int(floor(scaled)), 0, CHARGE_STEPS - 1)
+
+
+func charge_step_center(step_index: int) -> float:
+	var safe_index: int = clampi(step_index, 0, CHARGE_STEPS - 1)
+	return (float(safe_index) + 0.5) / float(CHARGE_STEPS)
+
+
 func get_required_charge(distance: float) -> float:
-	return get_distance_pressure_for(distance)
+	return charge_step_center(charge_step_for_value(get_distance_pressure_for(distance)))
 
 
 func get_difficulty_pressure() -> float:
@@ -707,7 +719,7 @@ func get_perfect_window(distance: float) -> float:
 func update_charge_marker() -> void:
 	var target_distance: float = get_launch_distance()
 	var required_charge: float = get_required_charge(target_distance)
-	var half_window: float = maxf(get_perfect_window(target_distance) / maxf(MAX_JUMP - MIN_JUMP, 0.001), 0.006)
+	var half_window: float = 0.5 / float(CHARGE_STEPS)
 	ui.call("set_charge_marker", required_charge, half_window)
 
 
@@ -1038,7 +1050,8 @@ func launch_block() -> void:
 	flight_start = launcher_block.global_position
 	var axis := get_platform_axis(active_platform_index)
 	fly_dir = Vector3(-axis.x, 0.0, -axis.y)
-	var distance: float = lerp(MIN_JUMP, MAX_JUMP, power)
+	var charge_step: int = charge_step_for_value(power)
+	var distance: float = lerp(MIN_JUMP, MAX_JUMP, charge_step_center(charge_step))
 	flight_distance = distance
 	flight_end = flight_start + fly_dir * distance
 	flight_end.y = top_center.y + BLOCK_HEIGHT
@@ -1072,10 +1085,12 @@ func resolve_landing() -> void:
 	var support_size: float = minf(top_size.x, top_size.z)
 	var offset_ratio: float = offset_length / maxf(support_size, 0.001)
 	var perfect_window: float = get_perfect_window(flight_distance)
+	var exact_offset: bool = dx <= PERFECT_CUT_TOLERANCE and dz <= PERFECT_CUT_TOLERANCE
+	var perfect_landing: bool = offset_length < perfect_window and exact_offset
 	var distance_tag: String = tr("feedback.long") if flight_distance >= lerpf(MIN_JUMP, MAX_JUMP, 0.62) else ""
 	var gain: int = 0
 
-	if offset_length < perfect_window:
+	if perfect_landing:
 		perfect_streak += 1
 		gain = mini(perfect_streak + 1, 10)
 		score += gain
@@ -1103,7 +1118,7 @@ func resolve_landing() -> void:
 		show_feedback(tier_text + distance_tag, tier_color)
 
 	var color: Color = block_palette[(blocks.size() + 1 + color_phase) % block_palette.size()]
-	var landed_perfect: bool = offset_length < perfect_window
+	var landed_perfect: bool = perfect_landing
 	if landed_perfect:
 		perfect_prefix += 1
 		if new_size.x * new_size.z <= SMALL_CONTACT_AREA:
