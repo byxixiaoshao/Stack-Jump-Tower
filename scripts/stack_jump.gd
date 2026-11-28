@@ -622,6 +622,7 @@ func toggle_pause() -> void:
 	if replay_mode or state == State.GAME_OVER or state == State.REVIVE_CHOICE or transition_busy:
 		return
 	paused = not paused
+	ui.call("set_pause_charge_hidden", paused)
 	play_sound("pause")
 	if paused:
 		pause_start_msec = Time.get_ticks_msec()
@@ -782,6 +783,7 @@ func reset_game() -> void:
 		platform.call("reset_position", tower_base.global_position)
 
 	ui.call("reset", transition_busy)
+	ui.call("set_pause_charge_hidden", false)
 	ui.call("set_charge_suppressed", false, true)
 	ui.call("set_pause_display", false, false, false)
 	stack_camera.call("reset_rig")

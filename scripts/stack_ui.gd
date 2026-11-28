@@ -64,6 +64,7 @@ var paused_state: bool = false
 var replay_mode: bool = false
 var replay_restore_skin: bool = false
 var charge_suppressed: bool = false
+var pause_charge_hidden: bool = false
 var charge_hud_base_y: float = 0.0
 var charge_tween: Tween = null
 
@@ -263,17 +264,33 @@ func set_pause_display(paused: bool, replay: bool = false, restore_skin: bool = 
 		pause_button.text = tr("ui.resume" if paused else "ui.pause")
 
 
+func set_pause_charge_hidden(value: bool) -> void:
+	pause_charge_hidden = value
+	if charge_hud == null:
+		return
+	if value:
+		if charge_tween != null and charge_tween.is_valid():
+			charge_tween.kill()
+		charge_hud.visible = false
+	else:
+		charge_hud.position.y = charge_hud_base_y
+		charge_hud.modulate.a = 1.0
+		charge_hud.visible = not charge_suppressed
+
+
 func set_charge_suppressed(value: bool, immediate: bool = false) -> void:
-	if charge_hud == null or value == charge_suppressed:
+	if charge_hud == null:
+		return
+	if value == charge_suppressed and not pause_charge_hidden:
 		return
 	charge_suppressed = value
 	if charge_tween != null and charge_tween.is_valid():
 		charge_tween.kill()
 	if value:
-		charge_hud.visible = true
+		charge_hud.visible = not pause_charge_hidden
 		charge_hud.position.y = charge_hud_base_y
 		charge_hud.modulate.a = 1.0
-		if immediate:
+		if immediate or pause_charge_hidden:
 			charge_hud.visible = false
 			return
 		charge_tween = create_tween()
@@ -283,7 +300,7 @@ func set_charge_suppressed(value: bool, immediate: bool = false) -> void:
 	else:
 		charge_hud.position.y = charge_hud_base_y
 		charge_hud.modulate.a = 1.0
-		charge_hud.visible = true
+		charge_hud.visible = not pause_charge_hidden
 
 
 func _finish_charge_suppression() -> void:
