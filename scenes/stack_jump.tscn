@@ -513,7 +513,7 @@ theme_override_styles/fill = SubResource("bar_fill_style")
 max_value = 1.0
 show_percentage = false
 
-[node name="ChargeCorrectionBand" type="ColorRect" parent="UI/ChargeHud/ChargeBar" unique_id=364330221]
+[node name="ChargeTierBand" type="ColorRect" parent="UI/ChargeHud/ChargeBar" unique_id=364330221]
 layout_mode = 1
 anchors_preset = 9
 anchor_bottom = 1.0

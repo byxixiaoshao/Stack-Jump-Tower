@@ -33,14 +33,14 @@ const CHARGE_SECONDS: float = 1.75
 const FLIGHT_SECONDS: float = 0.68
 const PERFECT_DISTANCE: float = 0.10
 const PERFECT_FLOOR: float = 0.03
-const CHARGE_CORRECTION_DISTANCE: float = 0.20
-const CHARGE_CORRECTION_FLOOR: float = 0.055
+const CHARGE_TIER_DISTANCE: float = 0.20
+const CHARGE_TIER_FLOOR: float = 0.055
 const CLOSE_RATIO: float = 0.24
 const GOOD_RATIO: float = 0.45
 const EDGE_RATIO: float = 0.66
-const TIER_SLIGHT_STEP: float = 0.35
-const TIER_CLOSE_STEP: float = 0.9
-const TIER_GOOD_STEP: float = 1.6
+const TIER_SLIGHT_STEP: float = 0.45
+const TIER_CLOSE_STEP: float = 1.0
+const TIER_GOOD_STEP: float = 1.7
 const TIER_OFFSET_STEP: float = 2.6
 const FAIL_OVERLAP: float = 0.04
 const PLATFORM_RADIAL_JITTER: float = 0.40
@@ -444,8 +444,8 @@ func build_run_start_data() -> Dictionary:
 			"flight_seconds": FLIGHT_SECONDS,
 			"perfect_distance": PERFECT_DISTANCE,
 			"perfect_floor": PERFECT_FLOOR,
-			"charge_correction_distance": CHARGE_CORRECTION_DISTANCE,
-			"charge_correction_floor": CHARGE_CORRECTION_FLOOR,
+			"charge_tier_distance": CHARGE_TIER_DISTANCE,
+			"charge_tier_floor": CHARGE_TIER_FLOOR,
 			"fail_overlap": FAIL_OVERLAP
 		}
 	}
@@ -714,24 +714,24 @@ func get_perfect_window(distance: float) -> float:
 	return get_scaled_window(distance, PERFECT_DISTANCE, PERFECT_FLOOR)
 
 
-func get_charge_correction_window(distance: float) -> float:
-	return get_scaled_window(distance, CHARGE_CORRECTION_DISTANCE, CHARGE_CORRECTION_FLOOR)
+func get_tier_window(distance: float) -> float:
+	return get_scaled_window(distance, CHARGE_TIER_DISTANCE, CHARGE_TIER_FLOOR)
 
 
 func get_perfect_charge_half_window(distance: float) -> float:
 	return maxf(get_perfect_window(distance) / maxf(MAX_JUMP - MIN_JUMP, 0.001), 0.006)
 
 
-func get_charge_tolerance_half_window(distance: float) -> float:
-	return maxf(get_charge_correction_window(distance) / maxf(MAX_JUMP - MIN_JUMP, 0.001), 0.006)
+func get_tier_charge_half_window(distance: float) -> float:
+	return maxf(get_tier_window(distance) / maxf(MAX_JUMP - MIN_JUMP, 0.001), 0.006)
 
 
 func update_charge_marker() -> void:
 	var target_distance: float = get_launch_distance()
 	var required_charge: float = get_required_charge(target_distance)
 	var perfect_half_window: float = get_perfect_charge_half_window(target_distance)
-	var correction_half_window: float = get_charge_tolerance_half_window(target_distance)
-	ui.call("set_charge_marker", required_charge, perfect_half_window, correction_half_window)
+	var tier_half_window: float = get_tier_charge_half_window(target_distance)
+	ui.call("set_charge_marker", required_charge, perfect_half_window, tier_half_window)
 
 
 func reset_rotation_rig() -> void:
@@ -1060,8 +1060,8 @@ func launch_block() -> void:
 
 	var target_distance: float = get_launch_distance()
 	var required_charge: float = get_required_charge(target_distance)
-	var charge_window: float = get_charge_tolerance_half_window(target_distance)
-	if absf(power - required_charge) <= charge_window:
+	var perfect_charge_window: float = get_perfect_charge_half_window(target_distance)
+	if absf(power - required_charge) <= perfect_charge_window:
 		power = required_charge
 
 	flight_start = launcher_block.global_position
@@ -1118,18 +1118,17 @@ func resolve_landing() -> void:
 		var mid_x: float = (top_center.x + landing.x) * 0.5
 		var mid_z: float = (top_center.z + landing.z) * 0.5
 		new_center = Vector3(mid_x, top_center.y + BLOCK_HEIGHT, mid_z)
-		var tier_base: float = get_charge_correction_window(flight_distance)
-		var tier_span: float = maxf(tier_base - perfect_window, 0.04)
+		var tier_span: float = maxf(get_tier_window(flight_distance) - perfect_window, 0.04)
 		var tier_index: int = 4
 		if offset_ratio >= EDGE_RATIO:
 			tier_index = 5
-		elif offset_length < tier_base + tier_span * TIER_SLIGHT_STEP:
+		elif offset_length < perfect_window + tier_span * TIER_SLIGHT_STEP:
 			tier_index = 0
-		elif offset_length < tier_base + tier_span * TIER_CLOSE_STEP:
+		elif offset_length < perfect_window + tier_span * TIER_CLOSE_STEP:
 			tier_index = 1
-		elif offset_length < tier_base + tier_span * TIER_GOOD_STEP:
+		elif offset_length < perfect_window + tier_span * TIER_GOOD_STEP:
 			tier_index = 2
-		elif offset_length < tier_base + tier_span * TIER_OFFSET_STEP:
+		elif offset_length < perfect_window + tier_span * TIER_OFFSET_STEP:
 			tier_index = 3
 		var tier_keys := ["feedback.slight", "feedback.close", "feedback.good", "feedback.offset", "feedback.wide", "feedback.edge"]
 		var tier_colors := [

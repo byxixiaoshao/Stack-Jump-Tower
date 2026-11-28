@@ -36,7 +36,7 @@ ui.score,分数,SCORE
 ui.pause,暂停,PAUSE
 ui.resume,继续,RESUME
 ui.charge,蓄力,CHARGE
-ui.band_perfect,完美区 / 纠正区,BAND = PERFECT / CORRECTION
+ui.band_perfect,完美区 / 分级区,BAND = PERFECT / TIERS
 ui.charge_hint,"按下即蓄力  ·  松手堆叠","PRESS TO CHARGE  ·  RELEASE TO STACK"
 ui.revive_title,再试一次？,REVIVE?
 ui.revive_body,"免费复活一次，保留当前塔和分数继续本局。本局不会计入最佳成绩。","REVIVE ONCE FOR FREE TO KEEP THE TOWER AND SCORE. THIS RUN WILL NOT COUNT FOR YOUR BEST SCORE."

@@ -29,7 +29,7 @@ Stack Jump is a small 3D arcade game about timing, overlap, and constant change.
 | Replay | Drag up/down to pan, left/right to orbit; mouse wheel or two-finger pinch zooms the orthographic camera (10–40), `Esc` to go back |
 | Main menu | Open `SETTINGS` for language, music, day/night mode, graphics quality, and privacy policy; the main menu also has skin and history buttons |
 
-The charge bar shows two bands: a narrow bright perfect band and a wider faint correction band. Releases inside the correction band lock to the target distance; outside it, only tiny offsets count as perfect and everything else is trimmed with graded feedback from slight, close, good, offset, wide, to edge.
+The charge bar shows two bands: a narrow bright perfect band and a wider faint tier band. Only releases inside the perfect band lock to the target distance; everything outside is trimmed by actual offset with graded feedback from slight, close, good, offset, wide, to edge.
 
 ## Features
 
