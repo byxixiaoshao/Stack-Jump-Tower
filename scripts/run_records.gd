@@ -13,6 +13,9 @@ const MAX_RUNS: int = 32
 const SPECIAL_SLOT_IDS := ["rating", "blocks", "score"]
 const MAX_BLOCKS: int = 80
 const SCORE_RECOVERY_FACTOR: float = 100.0
+const SCORE_RECOVERY_VERSION: int = 5
+const SCORE_REPAIR_FLAG: String = "score_repair_v1"
+const SCORE_CORRUPTION_FACTOR: int = 100
 const RATING_BLOCK_REFERENCE: float = 25.0
 const RATING_TIME_REFERENCE: float = 60.0
 const RATING_SCALE: float = 2.1
@@ -35,7 +38,8 @@ func load_data() -> void:
 		"best_run_id": "",
 		"runs": [],
 		"special": {},
-		"career": make_empty_career()
+		"career": make_empty_career(),
+		SCORE_REPAIR_FLAG: true
 	}
 	if not FileAccess.file_exists(RECORD_FILE):
 		return
@@ -51,7 +55,7 @@ func load_data() -> void:
 	data["version"] = loaded_version
 	var loaded_best_value: Variant = loaded.get("best_score", 0)
 	var loaded_best: float = float(loaded_best_value)
-	if loaded_version < VERSION and loaded_best_value is float:
+	if loaded_version < SCORE_RECOVERY_VERSION and loaded_best_value is float:
 		loaded_best = float(int(round(loaded_best * SCORE_RECOVERY_FACTOR)))
 	data["best_score"] = maxi(int(loaded_best), 0)
 	data["best_run_id"] = String(loaded.get("best_run_id", ""))
@@ -60,24 +64,33 @@ func load_data() -> void:
 		data["runs"] = runs
 
 	var changed := false
+	var needs_score_repair: bool = not bool(loaded.get(SCORE_REPAIR_FLAG, false))
 	var loaded_special: Variant = loaded.get("special", {})
 	if loaded_special is Dictionary:
 		var specs: Dictionary = {}
 		for slot_id in (loaded_special as Dictionary):
 			var slot_run: Variant = (loaded_special as Dictionary).get(slot_id, {})
 			if slot_run is Dictionary:
-				var run_copy: Dictionary = (slot_run as Dictionary).duplicate(true)
-				changed = migrate_run(run_copy) or changed
-				specs[slot_id] = run_copy
+				specs[slot_id] = (slot_run as Dictionary).duplicate(true)
 		data["special"] = specs
+	if needs_score_repair:
+		changed = repair_corrupted_scores() or changed
+		data[SCORE_REPAIR_FLAG] = true
+		changed = true
 	var run_list: Variant = data.get("runs", [])
 	if run_list is Array:
 		for entry in run_list:
 			if entry is Dictionary:
 				changed = migrate_run(entry) or changed
+	var specials: Variant = data.get("special", {})
+	if specials is Dictionary:
+		for slot_id in (specials as Dictionary):
+			var slot_run: Variant = (specials as Dictionary).get(slot_id, {})
+			if slot_run is Dictionary:
+				changed = migrate_run(slot_run) or changed
 	changed = _refresh_special_slots(data.get("runs", [])) or changed
 	var loaded_career: Variant = loaded.get("career", {})
-	if loaded_version < VERSION or not (loaded_career is Dictionary):
+	if loaded_version < VERSION or needs_score_repair or not (loaded_career is Dictionary):
 		data["career"] = build_career_from_runs()
 		changed = true
 	else:
@@ -109,6 +122,75 @@ func recover_score_value(value: Variant) -> int:
 	if value is float:
 		return int(round(float(value) * SCORE_RECOVERY_FACTOR))
 	return int(value)
+
+
+func repair_corrupted_scores() -> bool:
+	var changed := false
+	var runs: Variant = data.get("runs", [])
+	if runs is Array:
+		for entry in runs:
+			if entry is Dictionary:
+				changed = _repair_run_score(entry) or changed
+	var specials: Variant = data.get("special", {})
+	if specials is Dictionary:
+		for slot_id in (specials as Dictionary):
+			var run: Variant = (specials as Dictionary).get(slot_id, {})
+			if run is Dictionary:
+				changed = _repair_run_score(run) or changed
+	return changed
+
+
+func _repair_run_score(run: Dictionary) -> bool:
+	var blocks_value: Variant = run.get("blocks", [])
+	if not (blocks_value is Array):
+		return false
+	var gains: Array = []
+	for entry in blocks_value:
+		if not (entry is Dictionary):
+			continue
+		var landing_value: Variant = entry.get("landing", {})
+		if landing_value is Dictionary:
+			var gain_value: Variant = landing_value.get("gain", 0)
+			if gain_value is int or gain_value is float:
+				var gain := int(gain_value)
+				if gain > 0:
+					gains.append(gain)
+	if gains.is_empty():
+		return false
+	var factor: int = 1
+	var passes: int = 0
+	while passes < 6:
+		var all_scaled := true
+		for gain_value in gains:
+			var gain := int(gain_value)
+			if gain <= 0 or gain % SCORE_CORRUPTION_FACTOR != 0:
+				all_scaled = false
+				break
+		if not all_scaled:
+			break
+		factor *= SCORE_CORRUPTION_FACTOR
+		for i in range(gains.size()):
+			gains[i] = int(gains[i]) / SCORE_CORRUPTION_FACTOR
+		passes += 1
+	if factor == 1:
+		return false
+	run["score"] = int(round(float(int(run.get("score", 0))) / float(factor)))
+	for entry in blocks_value:
+		if not (entry is Dictionary):
+			continue
+		var landing_value: Variant = entry.get("landing", {})
+		if landing_value is Dictionary:
+			var landing: Dictionary = landing_value
+			for key in ["gain", "score"]:
+				var value: Variant = landing.get(key, 0)
+				if value is int or value is float:
+					landing[key] = int(round(float(int(value)) / float(factor)))
+	run["rating"] = calculate_rating(
+		maxi(int(run.get("score", 0)), 0),
+		_run_block_count(run),
+		int(run.get("duration_ms", 0))
+	)
+	return true
 
 
 func _refresh_best_run(runs: Variant) -> void:
@@ -146,7 +228,7 @@ func _refresh_best_run(runs: Variant) -> void:
 func migrate_run(run: Dictionary) -> bool:
 	var changed := false
 	var source_version: int = int(run.get("version", VERSION))
-	if source_version < VERSION:
+	if source_version < SCORE_RECOVERY_VERSION:
 		var score_value: Variant = run.get("score", 0)
 		var recovered_score: int = recover_score_value(score_value)
 		if recovered_score != int(score_value):
@@ -457,7 +539,8 @@ func apply_remote_data(remote: Dictionary) -> void:
 		"best_run_id": String(remote.get("best_run_id", "")),
 		"runs": [],
 		"special": {},
-		"career": make_empty_career()
+		"career": make_empty_career(),
+		SCORE_REPAIR_FLAG: bool(remote.get(SCORE_REPAIR_FLAG, false))
 	}
 	var runs: Variant = remote.get("runs", [])
 	if runs is Array:
@@ -483,6 +566,9 @@ func apply_remote_data(remote: Dictionary) -> void:
 	if has_remote_career:
 		merged["career"] = normalize_career(remote_career)
 	data = merged
+	if not bool(data.get(SCORE_REPAIR_FLAG, false)):
+		repair_corrupted_scores()
+		data[SCORE_REPAIR_FLAG] = true
 	_refresh_special_slots(data.get("runs", []))
 	_refresh_best_run(data.get("runs", []))
 	if not has_remote_career:
@@ -547,7 +633,8 @@ func clear_all_data() -> void:
 		"best_run_id": "",
 		"runs": [],
 		"special": {},
-		"career": make_empty_career()
+		"career": make_empty_career(),
+		SCORE_REPAIR_FLAG: true
 	}
 	current_run.clear()
 	selected_run_id = ""
