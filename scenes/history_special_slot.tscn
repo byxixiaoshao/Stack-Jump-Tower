@@ -1,0 +1,108 @@
+; SPDX-License-Identifier: AGPL-3.0-only
+; Copyright (C) 2026 跳跃堆塔项目作者
+; 本程序为自由软件：可依据 AGPL-3.0 再分发与修改；详见 LICENSE。
+; 代码由 opencode/big-pickle 生成；项目实际开始开发时间：2026-11-27 00:46（本地时间）。
+[gd_scene format=3 uid="uid://bhsp3c14slot9m"]
+
+[ext_resource type="Script" uid="uid://bsp3c14slot7k2" path="res://scripts/history_special_slot.gd" id="1_script"]
+
+[sub_resource type="StyleBoxFlat" id="slot_normal"]
+bg_color = Color(0.98, 0.985, 0.98, 0.92)
+border_color = Color(0.82, 0.86, 0.85, 0.75)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="slot_pressed"]
+bg_color = Color(0.88, 0.93, 0.92, 0.96)
+border_color = Color(0.36, 0.64, 0.61, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="slot_hover"]
+bg_color = Color(1, 1, 1, 0.96)
+border_color = Color(0.36, 0.64, 0.61, 0.72)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxEmpty" id="focus_empty"]
+
+[node name="HistorySpecialSlot" type="Button"]
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 1
+focus_mode = 2
+text = ""
+clip_text = false
+theme_override_styles/normal = SubResource("slot_normal")
+theme_override_styles/pressed = SubResource("slot_pressed")
+theme_override_styles/hover = SubResource("slot_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+script = ExtResource("1_script")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="TitleLabel" type="Label" parent="Content"]
+layout_mode = 2
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.42, 0.46, 0.47, 1)
+theme_override_font_sizes/font_size = 14
+text = "TITLE"
+
+[node name="ValueLabel" type="Label" parent="Content"]
+layout_mode = 2
+mouse_filter = 2
+size_flags_vertical = 3
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_font_sizes/font_size = 30
+text = "0"
+
+[node name="DetailLabel" type="Label" parent="Content"]
+layout_mode = 2
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 12
+text = "DETAIL"

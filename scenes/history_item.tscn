@@ -17,42 +17,76 @@ corner_radius_top_left = 16
 corner_radius_top_right = 16
 corner_radius_bottom_right = 16
 corner_radius_bottom_left = 16
-content_margin_left = 16.0
-content_margin_top = 10.0
-content_margin_right = 16.0
-content_margin_bottom = 10.0
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
 
-[sub_resource type="StyleBoxFlat" id="item_pressed"]
-bg_color = Color(0.88, 0.93, 0.92, 0.96)
-border_color = Color(0.36, 0.64, 0.61, 0.9)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-corner_radius_top_left = 16
-corner_radius_top_right = 16
-corner_radius_bottom_right = 16
-corner_radius_bottom_left = 16
-content_margin_left = 16.0
-content_margin_top = 10.0
-content_margin_right = 16.0
-content_margin_bottom = 10.0
+[sub_resource type="StyleBoxFlat" id="replay_normal"]
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
 
-[sub_resource type="StyleBoxFlat" id="item_hover"]
-bg_color = Color(1, 1, 1, 0.96)
-border_color = Color(0.36, 0.64, 0.61, 0.72)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-corner_radius_top_left = 16
-corner_radius_top_right = 16
-corner_radius_bottom_right = 16
-corner_radius_bottom_left = 16
-content_margin_left = 16.0
-content_margin_top = 10.0
-content_margin_right = 16.0
-content_margin_bottom = 10.0
+[sub_resource type="StyleBoxFlat" id="replay_pressed"]
+bg_color = Color(0.36, 0.64, 0.61, 0.16)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="replay_hover"]
+bg_color = Color(1, 1, 1, 0.08)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="delete_normal"]
+bg_color = Color(0.82, 0.86, 0.85, 0.7)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="delete_pressed"]
+bg_color = Color(0.64, 0.38, 0.38, 0.92)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="delete_hover"]
+bg_color = Color(0.74, 0.45, 0.45, 0.9)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxEmpty" id="focus_empty"]
 
@@ -78,20 +112,29 @@ content_margin_top = 3.0
 content_margin_right = 8.0
 content_margin_bottom = 3.0
 
-[node name="HistoryItem" type="Button"]
+[node name="HistoryItem" type="PanelContainer"]
 custom_minimum_size = Vector2(0, 82)
 layout_mode = 1
-focus_mode = 2
-mouse_filter = 0
-text = ""
-clip_text = false
-theme_override_styles/normal = SubResource("item_normal")
-theme_override_styles/pressed = SubResource("item_pressed")
-theme_override_styles/hover = SubResource("item_hover")
-theme_override_styles/focus = SubResource("focus_empty")
+theme_override_styles/panel = SubResource("item_normal")
 script = ExtResource("1_script")
 
-[node name="Content" type="MarginContainer" parent="."]
+[node name="MainHBox" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ReplayButton" type="Button" parent="MainHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+focus_mode = 2
+text = ""
+clip_text = false
+theme_override_styles/normal = SubResource("replay_normal")
+theme_override_styles/pressed = SubResource("replay_pressed")
+theme_override_styles/hover = SubResource("replay_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+
+[node name="Content" type="MarginContainer" parent="MainHBox/ReplayButton"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -99,17 +142,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 4
 
-[node name="HBox" type="HBoxContainer" parent="Content"]
+[node name="HBox" type="HBoxContainer" parent="MainHBox/ReplayButton/Content"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 14
 
-[node name="IndexLabel" type="Label" parent="Content/HBox"]
+[node name="IndexLabel" type="Label" parent="MainHBox/ReplayButton/Content/HBox"]
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 mouse_filter = 2
@@ -119,24 +162,24 @@ theme_override_colors/font_color = Color(0.36, 0.64, 0.61, 1)
 theme_override_font_sizes/font_size = 20
 text = "#1"
 
-[node name="IndexDivider" type="VSeparator" parent="Content/HBox"]
+[node name="IndexDivider" type="VSeparator" parent="MainHBox/ReplayButton/Content/HBox"]
 custom_minimum_size = Vector2(1, 48)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="InfoVBox" type="VBoxContainer" parent="Content/HBox"]
+[node name="InfoVBox" type="VBoxContainer" parent="MainHBox/ReplayButton/Content/HBox"]
 layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 3
 size_flags_vertical = 1
 theme_override_constants/separation = 6
 
-[node name="TitleHBox" type="HBoxContainer" parent="Content/HBox/InfoVBox"]
+[node name="TitleHBox" type="HBoxContainer" parent="MainHBox/ReplayButton/Content/HBox/InfoVBox"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="TitleLabel" type="Label" parent="Content/HBox/InfoVBox/TitleHBox"]
+[node name="TitleLabel" type="Label" parent="MainHBox/ReplayButton/Content/HBox/InfoVBox/TitleHBox"]
 layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 3
@@ -145,36 +188,36 @@ theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
 theme_override_font_sizes/font_size = 19
 text = "0 分"
 
-[node name="BestBadge" type="PanelContainer" parent="Content/HBox/InfoVBox/TitleHBox"]
+[node name="BestBadge" type="PanelContainer" parent="MainHBox/ReplayButton/Content/HBox/InfoVBox/TitleHBox"]
 visible = false
 custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("best_badge_style")
 
-[node name="BestBadgeLabel" type="Label" parent="Content/HBox/InfoVBox/TitleHBox/BestBadge"]
+[node name="BestBadgeLabel" type="Label" parent="MainHBox/ReplayButton/Content/HBox/InfoVBox/TitleHBox/BestBadge"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 13
-text = "BEST"
+text = "RECORD"
 
-[node name="RevivedBadge" type="PanelContainer" parent="Content/HBox/InfoVBox/TitleHBox"]
+[node name="RevivedBadge" type="PanelContainer" parent="MainHBox/ReplayButton/Content/HBox/InfoVBox/TitleHBox"]
 visible = false
 custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("revived_badge_style")
 
-[node name="RevivedBadgeLabel" type="Label" parent="Content/HBox/InfoVBox/TitleHBox/RevivedBadge"]
+[node name="RevivedBadgeLabel" type="Label" parent="MainHBox/ReplayButton/Content/HBox/InfoVBox/TitleHBox/RevivedBadge"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 13
 text = "REVIVED"
 
-[node name="DetailLabel" type="Label" parent="Content/HBox/InfoVBox"]
-custom_minimum_size = Vector2(280, 0)
+[node name="DetailLabel" type="Label" parent="MainHBox/ReplayButton/Content/HBox/InfoVBox"]
+custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 mouse_filter = 2
 size_flags_horizontal = 3
@@ -184,7 +227,7 @@ theme_override_colors/font_color = Color(0.42, 0.46, 0.47, 1)
 theme_override_font_sizes/font_size = 15
 text = "00:00  ·  0 块  ·  综合 0"
 
-[node name="ViewLabel" type="Label" parent="Content/HBox"]
+[node name="ViewLabel" type="Label" parent="MainHBox/ReplayButton/Content/HBox"]
 custom_minimum_size = Vector2(52, 0)
 layout_mode = 2
 mouse_filter = 2
@@ -193,3 +236,18 @@ vertical_alignment = 1
 theme_override_colors/font_color = Color(0.36, 0.64, 0.61, 1)
 theme_override_font_sizes/font_size = 15
 text = "VIEW"
+
+[node name="DeleteButton" type="Button" parent="MainHBox"]
+custom_minimum_size = Vector2(64, 48)
+layout_mode = 2
+size_flags_vertical = 1
+focus_mode = 2
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("delete_normal")
+theme_override_styles/pressed = SubResource("delete_pressed")
+theme_override_styles/hover = SubResource("delete_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "DELETE"

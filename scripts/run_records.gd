@@ -8,8 +8,9 @@ signal data_changed(data: Dictionary)
 signal run_finished(run: Dictionary)
 
 const RECORD_FILE := "user://run_records.json"
-const VERSION: int = 4
-const MAX_RUNS: int = 20
+const VERSION: int = 5
+const MAX_RUNS: int = 32
+const SPECIAL_SLOT_IDS := ["rating", "blocks", "score"]
 const MAX_BLOCKS: int = 80
 const SCORE_RECOVERY_FACTOR: float = 100.0
 const RATING_BLOCK_REFERENCE: float = 25.0
@@ -32,7 +33,8 @@ func load_data() -> void:
 		"version": VERSION,
 		"best_score": 0,
 		"best_run_id": "",
-		"runs": []
+		"runs": [],
+		"special": {}
 	}
 	if not FileAccess.file_exists(RECORD_FILE):
 		return
@@ -57,11 +59,22 @@ func load_data() -> void:
 		data["runs"] = runs
 
 	var changed := false
+	var loaded_special: Variant = loaded.get("special", {})
+	if loaded_special is Dictionary:
+		var specs: Dictionary = {}
+		for slot_id in (loaded_special as Dictionary):
+			var slot_run: Variant = (loaded_special as Dictionary).get(slot_id, {})
+			if slot_run is Dictionary:
+				var run_copy: Dictionary = (slot_run as Dictionary).duplicate(true)
+				changed = migrate_run(run_copy) or changed
+				specs[slot_id] = run_copy
+		data["special"] = specs
 	var run_list: Variant = data.get("runs", [])
 	if run_list is Array:
 		for entry in run_list:
 			if entry is Dictionary:
 				changed = migrate_run(entry) or changed
+	changed = _refresh_special_slots(data.get("runs", [])) or changed
 	data["version"] = VERSION
 	_refresh_best_run(data.get("runs", []))
 	if changed:
@@ -105,6 +118,16 @@ func _refresh_best_run(runs: Variant) -> void:
 			if score > best_score or (score == best_score and run_id == preferred_id):
 				best_score = score
 				best_id = run_id
+	var specials: Variant = data.get("special", {})
+	if specials is Dictionary:
+		var score_slot: Variant = (specials as Dictionary).get("score", {})
+		if score_slot is Dictionary:
+			var special_run: Dictionary = score_slot
+			var special_id: String = String(special_run.get("run_id", ""))
+			var special_score: int = maxi(int(special_run.get("score", 0)), 0)
+			if not special_id.is_empty() and special_score >= best_score:
+				best_score = special_score
+				best_id = special_id
 	if best_score < 0:
 		data["best_score"] = 0
 		data["best_run_id"] = ""
@@ -155,11 +178,100 @@ func migrate_run(run: Dictionary) -> bool:
 		var blocks_value: Variant = run.get("blocks", [])
 		if blocks_value is Array:
 			count = (blocks_value as Array).size()
+	if int(run.get("blocks_count", 0)) != count:
+		run["blocks_count"] = count
+		changed = true
 	var rating: int = calculate_rating(int(run.get("score", 0)), count, int(run.get("duration_ms", 0)))
 	if int(run.get("rating", -1)) != rating:
 		run["rating"] = rating
 		changed = true
 	return changed
+
+
+func _run_block_count(run: Dictionary) -> int:
+	var count: int = int(run.get("blocks_count", 0))
+	if count > 0:
+		return count
+	var blocks: Variant = run.get("blocks", [])
+	if blocks is Array:
+		return (blocks as Array).size()
+	return 0
+
+
+func _special_metric(run: Dictionary, slot_id: String) -> int:
+	if slot_id == "blocks":
+		return _run_block_count(run)
+	return maxi(int(run.get(slot_id, 0)), 0)
+
+
+func _refresh_special_slots(runs: Variant) -> bool:
+	var changed := false
+	var specials: Variant = data.get("special", {})
+	if not (specials is Dictionary):
+		specials = {}
+		data["special"] = specials
+		changed = true
+	var slots: Dictionary = specials
+	for slot_value in SPECIAL_SLOT_IDS:
+		var slot_id := String(slot_value)
+		if not slots.has(slot_id):
+			slots[slot_id] = {}
+			changed = true
+	if not (runs is Array):
+		return changed
+	for entry in runs:
+		if not (entry is Dictionary):
+			continue
+		var run: Dictionary = entry
+		var run_id := String(run.get("run_id", ""))
+		if run_id.is_empty():
+			continue
+		for slot_value in SPECIAL_SLOT_IDS:
+			var slot_id := String(slot_value)
+			var current_value := -1
+			var current: Variant = slots.get(slot_id, {})
+			if current is Dictionary:
+				current_value = _special_metric(current, slot_id)
+			var metric: int = _special_metric(run, slot_id)
+			if metric > current_value:
+				var stored: Dictionary = run.duplicate(true)
+				stored["blocks_count"] = _run_block_count(run)
+				slots[slot_id] = stored
+				changed = true
+	return changed
+
+
+func get_special_slots() -> Dictionary:
+	var specials: Variant = data.get("special", {})
+	if specials is Dictionary:
+		return (specials as Dictionary).duplicate(true)
+	return {}
+
+
+func get_special_run(slot_id: String) -> Dictionary:
+	var specials: Dictionary = get_special_slots()
+	var run: Variant = specials.get(slot_id, {})
+	if run is Dictionary:
+		return (run as Dictionary).duplicate(true)
+	return {}
+
+
+func delete_run(run_id: String) -> bool:
+	if run_id.is_empty():
+		return false
+	var runs: Variant = data.get("runs", [])
+	if not (runs is Array):
+		return false
+	var list: Array = runs
+	for i in range(list.size()):
+		var entry: Variant = list[i]
+		if entry is Dictionary and String((entry as Dictionary).get("run_id", "")) == run_id:
+			list.remove_at(i)
+			data["runs"] = list
+			_refresh_best_run(list)
+			save_data()
+			return true
+	return false
 
 
 func save_data() -> void:
@@ -233,6 +345,7 @@ func finish_run(info: Dictionary) -> void:
 	var blocks_count: int = int(current_run.get("blocks_count", 0))
 	if blocks_count <= 0 and blocks_value is Array:
 		blocks_count = (blocks_value as Array).size()
+	current_run["blocks_count"] = blocks_count
 	current_run["rating"] = calculate_rating(
 		maxi(int(current_run.get("score", 0)), 0),
 		blocks_count,
@@ -245,19 +358,11 @@ func finish_run(info: Dictionary) -> void:
 	var list: Array = runs
 	list.push_front(current_run.duplicate(true))
 
+	_refresh_special_slots(list)
 	_refresh_best_run(list)
-	var best_id := String(data.get("best_run_id", ""))
 
 	while list.size() > MAX_RUNS:
-		var remove_index: int = -1
-		for i in range(list.size() - 1, -1, -1):
-			var entry: Variant = list[i]
-			if entry is Dictionary and String((entry as Dictionary).get("run_id", "")) != best_id:
-				remove_index = i
-				break
-		if remove_index < 0:
-			break
-		list.remove_at(remove_index)
+		list.remove_at(list.size() - 1)
 
 	data["runs"] = list
 	save_data()
@@ -275,6 +380,7 @@ func apply_remote_data(remote: Dictionary) -> void:
 		"best_score": maxi(int(remote.get("best_score", 0)), 0),
 		"best_run_id": String(remote.get("best_run_id", "")),
 		"runs": [],
+		"special": {},
 	}
 	var runs: Variant = remote.get("runs", [])
 	if runs is Array:
@@ -285,7 +391,18 @@ func apply_remote_data(remote: Dictionary) -> void:
 				migrate_run(run)
 				list.append(run)
 		merged["runs"] = list
+	var remote_special: Variant = remote.get("special", {})
+	if remote_special is Dictionary:
+		var slots: Dictionary = {}
+		for slot_id in (remote_special as Dictionary):
+			var slot_run: Variant = (remote_special as Dictionary).get(slot_id, {})
+			if slot_run is Dictionary:
+				var run_copy: Dictionary = (slot_run as Dictionary).duplicate(true)
+				migrate_run(run_copy)
+				slots[slot_id] = run_copy
+		merged["special"] = slots
 	data = merged
+	_refresh_special_slots(data.get("runs", []))
 	_refresh_best_run(data.get("runs", []))
 	save_data()
 
@@ -312,6 +429,11 @@ func get_runs() -> Array:
 func get_run(run_id: String) -> Dictionary:
 	for run in get_runs():
 		if run is Dictionary and String(run.get("run_id", "")) == run_id:
+			return run
+	var specials: Dictionary = get_special_slots()
+	for slot_id in specials:
+		var run: Variant = specials.get(slot_id, {})
+		if run is Dictionary and String((run as Dictionary).get("run_id", "")) == run_id:
 			return run
 	return {}
 
@@ -340,7 +462,8 @@ func clear_all_data() -> void:
 		"version": VERSION,
 		"best_score": 0,
 		"best_run_id": "",
-		"runs": []
+		"runs": [],
+		"special": {}
 	}
 	current_run.clear()
 	selected_run_id = ""

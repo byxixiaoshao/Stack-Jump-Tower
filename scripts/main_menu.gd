@@ -14,12 +14,12 @@ const HISTORY_PAGE_SIZE: int = 8
 const SKIN_PAGE_SIZE: int = 12
 const GAME_SCENE_PATH := "res://scenes/stack_jump.tscn"
 const HISTORY_ITEM_SCENE := preload("res://scenes/history_item.tscn")
+const HISTORY_SPECIAL_SLOT_SCENE := preload("res://scenes/history_special_slot.tscn")
 
 var intro_nodes: Array[Control] = []
 var current_locale: String = LOCALE_ZH
 var transition_busy: bool = false
 var history_runs: Array = []
-var history_best_run_id: String = ""
 var history_item_palette: Dictionary = {}
 var history_page: int = 0
 var skin_page: int = 0
@@ -79,7 +79,7 @@ var achievement_row_text: Color = Color(0.16, 0.19, 0.2, 1.0)
 @onready var privacy_decline_button: Button = $PrivacyPopup/DeclineButton
 @onready var history_popup: Panel = $HistoryPopup
 @onready var history_title_label: Label = $HistoryPopup/Title
-@onready var history_best_button: Button = $HistoryPopup/BestRunButton
+@onready var history_special_slots: HBoxContainer = $HistoryPopup/HistorySpecialSlots
 @onready var history_rows: VBoxContainer = $HistoryPopup/HistoryRows
 @onready var history_prev_button: Button = $HistoryPopup/HistoryNav/HistoryPrev
 @onready var history_page_label: Label = $HistoryPopup/HistoryNav/HistoryPageLabel
@@ -111,7 +111,6 @@ func _ready() -> void:
 	_setup_preview_viewports()
 	history_button.pressed.connect(open_history_popup)
 	history_close_button.pressed.connect(close_history_popup)
-	history_best_button.pressed.connect(open_best_replay)
 	history_prev_button.pressed.connect(change_history_page.bind(-1))
 	history_next_button.pressed.connect(change_history_page.bind(1))
 	settings_button.pressed.connect(open_settings_popup)
@@ -219,8 +218,6 @@ func apply_translations() -> void:
 		history_title_label.text = tr_key("history.title")
 	if history_close_button != null:
 		history_close_button.text = tr_key("history.close")
-	if history_best_button != null and history_best_button.disabled:
-		history_best_button.text = tr_key("history.empty")
 	update_privacy_labels()
 	update_music_ui()
 	update_scene_mode_ui()
@@ -577,51 +574,85 @@ func close_history_popup() -> void:
 
 func refresh_history() -> void:
 	history_runs = []
-	history_best_run_id = ""
 	history_page = 0
-	history_best_button.disabled = true
-	history_best_button.text = tr_key("history.empty")
 	var records := get_node_or_null("/root/RunRecords")
-	var best_run: Dictionary = {}
 	if records != null:
 		records.call("load_data")
 		var records_value: Variant = records.call("get_runs")
 		if records_value is Array:
 			history_runs = records_value
-		var best_value: Variant = records.call("get_best_run")
-		if best_value is Dictionary:
-			best_run = best_value
 	if history_runs.is_empty():
 		var fallback: Array = load_runs_from_disk()
 		if not fallback.is_empty():
 			history_runs = fallback
-
-	if best_run.is_empty():
-		var best_index: int = -1
-		var best_score: int = -1
-		for i in range(history_runs.size()):
-			var run: Variant = history_runs[i]
-			if not (run is Dictionary):
-				continue
-			var entry: Dictionary = run
-			var score: int = int(entry.get("score", 0))
-			if score > best_score:
-				best_score = score
-				best_index = i
-		if best_index >= 0:
-			best_run = history_runs[best_index]
-
-	if not best_run.is_empty():
-		history_best_run_id = String(best_run.get("run_id", ""))
-		var best_score: int = int(best_run.get("score", 0))
-		if records != null:
-			best_score = int(records.call("get_best_score"))
-		var duration: String = format_duration(int(best_run.get("duration_ms", 0)))
-		var count: int = run_blocks_count(best_run)
-		var rating: int = run_rating(best_run)
-		history_best_button.disabled = history_best_run_id.is_empty()
-		history_best_button.text = tr_key("history.best") % [best_score, duration, count, rating]
+	render_special_slots()
 	render_history_page()
+
+
+func render_special_slots() -> void:
+	if history_special_slots == null:
+		return
+	for child in history_special_slots.get_children():
+		history_special_slots.remove_child(child)
+		child.queue_free()
+	var records := get_node_or_null("/root/RunRecords")
+	if records == null:
+		return
+	var slots: Dictionary = records.call("get_special_slots")
+	var titles: Dictionary = {
+		"rating": skin_text("综合最高", "TOP RATING"),
+		"blocks": skin_text("块数最高", "TOP BLOCKS"),
+		"score": skin_text("分数最高", "TOP SCORE"),
+	}
+	for slot_value in ["rating", "blocks", "score"]:
+		var slot_id: String = String(slot_value)
+		var run: Variant = slots.get(slot_id, {})
+		var run_id: String = ""
+		var value_text: String = "—"
+		var detail_text: String = tr_key("history.empty")
+		if run is Dictionary:
+			var entry: Dictionary = run
+			run_id = String(entry.get("run_id", ""))
+			if not run_id.is_empty():
+				var score: int = int(entry.get("score", 0))
+				var count: int = run_blocks_count(entry)
+				var rating: int = run_rating(entry)
+				if slot_id == "rating":
+					value_text = "%d" % rating
+				elif slot_id == "blocks":
+					value_text = "%d" % count
+				else:
+					value_text = "%d" % score
+				detail_text = tr_key("history.item_detail") % [format_duration(int(entry.get("duration_ms", 0))), count, rating]
+		var slot: Button = HISTORY_SPECIAL_SLOT_SCENE.instantiate() as Button
+		var slot_data: Dictionary = {
+			"title": String(titles.get(slot_id, "")),
+			"value": value_text,
+			"detail": detail_text,
+			"disabled": run_id.is_empty(),
+		}
+		history_special_slots.add_child(slot)
+		slot.call("configure", slot_data, history_item_palette)
+		slot.pressed.connect(Callable(self, "on_history_run_pressed").bind(run_id))
+
+
+func special_badge_text(run_id: String, slots: Dictionary) -> String:
+	if run_id.is_empty():
+		return ""
+	var tags: Array[String] = []
+	for slot_value in ["rating", "blocks", "score"]:
+		var slot_id: String = String(slot_value)
+		var run: Variant = slots.get(slot_id, {})
+		if run is Dictionary and String((run as Dictionary).get("run_id", "")) == run_id:
+			if slot_id == "rating":
+				tags.append(skin_text("综合最高", "TOP RATING"))
+			elif slot_id == "blocks":
+				tags.append(skin_text("块数最高", "TOP BLOCKS"))
+			else:
+				tags.append(skin_text("分数最高", "TOP SCORE"))
+	if tags.is_empty():
+		return ""
+	return " · ".join(tags)
 
 
 func history_page_count() -> int:
@@ -629,6 +660,12 @@ func history_page_count() -> int:
 
 
 func render_history_page() -> void:
+	var records := get_node_or_null("/root/RunRecords")
+	var slots: Dictionary = {}
+	if records != null:
+		var slots_value: Variant = records.call("get_special_slots")
+		if slots_value is Dictionary:
+			slots = slots_value
 	for child in history_rows.get_children():
 		history_rows.remove_child(child)
 		child.queue_free()
@@ -656,19 +693,21 @@ func render_history_page() -> void:
 		var rating: int = run_rating(entry)
 		var run_id: String = String(entry.get("run_id", ""))
 		var revived_text: String = tr_key("history.item_revived") if bool(entry.get("revived", false)) else ""
-		var best_text: String = skin_text("最佳", "BEST") if run_id == history_best_run_id and not run_id.is_empty() else ""
-		var item: Button = HISTORY_ITEM_SCENE.instantiate() as Button
+		var item: PanelContainer = HISTORY_ITEM_SCENE.instantiate() as PanelContainer
 		var item_data: Dictionary = {
+			"run_id": run_id,
 			"index": "#%d" % (i + 1),
 			"title": skin_text("%d 分", "%d PTS") % score,
 			"detail": tr_key("history.item_detail") % [duration, count, rating],
-			"best": best_text,
+			"best": special_badge_text(run_id, slots),
 			"revived": revived_text,
 			"view": skin_text("查看", "VIEW"),
+			"delete": skin_text("删除", "DELETE"),
 		}
 		history_rows.add_child(item)
 		item.call("configure", item_data, history_item_palette)
-		item.pressed.connect(Callable(self, "on_history_run_pressed").bind(run_id))
+		item.connect("replay_requested", Callable(self, "on_history_run_pressed"))
+		item.connect("delete_requested", Callable(self, "delete_history_run"))
 
 
 func change_history_page(delta: int) -> void:
@@ -685,12 +724,24 @@ func on_history_run_pressed(run_id: String) -> void:
 	flash_to_scene("res://scenes/stack_jump.tscn")
 
 
-func open_best_replay() -> void:
-	if history_best_run_id.is_empty():
+func delete_history_run(run_id: String) -> void:
+	if run_id.is_empty():
 		return
+	play_sound("ui")
 	var manager := get_node_or_null("/root/RunRecords")
 	if manager != null:
-		manager.call("start_replay", history_best_run_id)
+		manager.call("delete_run", run_id)
+	refresh_history()
+
+
+func open_best_replay() -> void:
+	var manager := get_node_or_null("/root/RunRecords")
+	if manager == null:
+		return
+	var run_id: String = String(manager.call("get_best_run_id"))
+	if run_id.is_empty():
+		return
+	manager.call("start_replay", run_id)
 	flash_to_scene("res://scenes/stack_jump.tscn")
 
 
@@ -831,13 +882,13 @@ func update_scene_mode_ui() -> void:
 		_set_style(panel.get_theme_stylebox("panel") as StyleBoxFlat, panel_bg, panel_border)
 	for button in [play_button, privacy_accept_button]:
 		_set_button_style(button, accent_color, accent_pressed, accent_hover, accent_color)
-	for button in [skin_button, history_button, quality_button, skin_apply_button, history_best_button, history_close_button, privacy_decline_button]:
+	for button in [skin_button, history_button, quality_button, skin_apply_button, history_close_button, privacy_decline_button]:
 		_set_button_style(button, guide_bg, guide_pressed, guide_hover, panel_border)
 	for button in [settings_button, settings_close_button, achievements_button, achievements_close_button, language_button, privacy_button, music_button, theme_button, skin_close_button, skin_prev_button, skin_next_button, history_prev_button, history_next_button]:
 		_set_button_style(button, lang_bg, lang_pressed, lang_hover, panel_border)
 	for button in [play_button, privacy_accept_button, skin_apply_button]:
 		_set_button_text(button, hint_text)
-	for button in [skin_button, history_button, settings_button, settings_close_button, achievements_button, achievements_close_button, language_button, privacy_button, music_button, theme_button, quality_button, skin_close_button, skin_prev_button, skin_next_button, history_best_button, history_close_button, history_prev_button, history_next_button, privacy_decline_button]:
+	for button in [skin_button, history_button, settings_button, settings_close_button, achievements_button, achievements_close_button, language_button, privacy_button, music_button, theme_button, quality_button, skin_close_button, skin_prev_button, skin_next_button, history_close_button, history_prev_button, history_next_button, privacy_decline_button]:
 		_set_button_text(button, ui_text_color)
 	_set_font_color(title_label, ui_text_color)
 	_set_font_color(settings_title_label, caption_color)
