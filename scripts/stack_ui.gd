@@ -235,8 +235,8 @@ func set_score(value: int) -> void:
 
 func set_time(msec: int) -> void:
 	var clamped: int = maxi(msec, 0)
-	var minutes: int = clamped / 60000
-	var seconds: int = (clamped / 1000) % 60
+	var minutes: int = floori(float(clamped) / 60000.0)
+	var seconds: int = floori(float(clamped) / 1000.0) % 60
 	var millis: int = clamped % 1000
 	time_value.text = "%02d:%02d.%03d" % [minutes, seconds, millis]
 
