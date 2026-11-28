@@ -132,6 +132,7 @@ var replay_target_zoom: float = 16.0
 var replay_zoom_from: float = 16.0
 var replay_touch_points: Dictionary = {}
 var replay_pinch_distance: float = 0.0
+var replay_pinch_base_zoom: float = 16.0
 var charge_source: String = ""
 var launcher_platforms: Array[Node3D] = []
 
@@ -758,6 +759,8 @@ func reset_game() -> void:
 	replay_mode = false
 	replay_restore_skin = false
 	replay_run_data.clear()
+	replay_pinch_distance = 0.0
+	replay_pinch_base_zoom = 16.0
 	charge = 0.0
 	charge_direction = 1.0
 	charge_source = ""
@@ -984,6 +987,7 @@ func enter_replay(run: Dictionary) -> void:
 	replay_zoom_from = 16.0
 	replay_touch_points.clear()
 	replay_pinch_distance = 0.0
+	replay_pinch_base_zoom = 16.0
 	stack_camera.call("set_orthogonal_size", 16.0)
 	replay_dragging = false
 
@@ -1678,7 +1682,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				replay_touch_points.erase(touch.index)
 			if replay_touch_points.size() >= 2:
 				replay_pinch_distance = replay_touch_distance()
-				replay_zoom_from = float(stack_camera.call("get_orthogonal_size"))
+				replay_pinch_base_zoom = float(stack_camera.call("get_orthogonal_size"))
+				replay_target_zoom = replay_pinch_base_zoom
+				begin_replay_ease()
 				replay_dragging = false
 			else:
 				replay_pinch_distance = 0.0
@@ -1694,9 +1700,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if replay_touch_points.size() >= 2 and replay_pinch_distance > 0.0:
 				var current_distance: float = replay_touch_distance()
 				if current_distance > 0.0:
-					replay_target_zoom = clampf(replay_zoom_from * replay_pinch_distance / current_distance, REPLAY_ZOOM_MIN, REPLAY_ZOOM_MAX)
-					stack_camera.call("set_orthogonal_size", replay_target_zoom)
-					replay_ease_time = 1.0
+					begin_replay_ease()
+					replay_target_zoom = clampf(replay_pinch_base_zoom * replay_pinch_distance / current_distance, REPLAY_ZOOM_MIN, REPLAY_ZOOM_MAX)
 				return
 			begin_replay_ease()
 			replay_target_scroll = clampf(replay_target_scroll + swipe.relative.y * 0.035, replay_scroll_min, replay_scroll_max)
