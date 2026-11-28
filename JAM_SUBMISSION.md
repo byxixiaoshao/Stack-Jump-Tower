@@ -29,6 +29,8 @@ Stack Jump is a small 3D arcade game about timing, overlap, and constant change.
 | Replay | Drag up/down to pan, left/right to orbit; mouse wheel or two-finger pinch zooms the orthographic camera (10–40), `Esc` to go back |
 | Main menu | Open `SETTINGS` for language, music, day/night mode, graphics quality, and privacy policy; the main menu also has skin and history buttons |
 
+The perfect-hit window is tighter than the charge correction band: releases inside the band lock to the target distance; outside it, only tiny offsets count as perfect and everything else is trimmed.
+
 ## Features
 
 - One-free-revive loop with a visible revive choice panel.

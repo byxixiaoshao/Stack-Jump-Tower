@@ -48,6 +48,8 @@ English jam submission copy, controls, AI disclosure, and licenses are in [JAM_S
 | 回放中 | 上下拖动平移，左右拖动旋转；滚轮缩放正交相机（10–40），双指捏合同样可缩放，`Esc` 返回 |
 | 主菜单 | 点击 `SETTINGS` 切换语言、音乐、昼夜模式、画质并查看隐私政策 |
 
+完美判定比蓄力容差带更窄：带内松手会锁定目标距离，带外只有很小偏差才算完美，其余按重叠裁切。
+
 ## 技术信息
 
 - 引擎：Godot 4.7

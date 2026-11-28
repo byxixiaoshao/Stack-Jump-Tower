@@ -31,8 +31,10 @@ const MIN_JUMP: float = 2.4
 const MAX_JUMP: float = 4.2
 const CHARGE_SECONDS: float = 1.75
 const FLIGHT_SECONDS: float = 0.68
-const PERFECT_DISTANCE: float = 0.20
-const PERFECT_FLOOR: float = 0.055
+const PERFECT_DISTANCE: float = 0.10
+const PERFECT_FLOOR: float = 0.03
+const CHARGE_CORRECTION_DISTANCE: float = 0.20
+const CHARGE_CORRECTION_FLOOR: float = 0.055
 const CLOSE_RATIO: float = 0.24
 const GOOD_RATIO: float = 0.45
 const EDGE_RATIO: float = 0.66
@@ -438,6 +440,8 @@ func build_run_start_data() -> Dictionary:
 			"flight_seconds": FLIGHT_SECONDS,
 			"perfect_distance": PERFECT_DISTANCE,
 			"perfect_floor": PERFECT_FLOOR,
+			"charge_correction_distance": CHARGE_CORRECTION_DISTANCE,
+			"charge_correction_floor": CHARGE_CORRECTION_FLOOR,
 			"fail_overlap": FAIL_OVERLAP
 		}
 	}
@@ -691,19 +695,27 @@ func get_charge_speed_factor() -> float:
 	return distance_speed * (1.0 + difficulty_bonus + streak_bonus)
 
 
-func get_perfect_window(distance: float) -> float:
+func get_scaled_window(distance: float, distance_window: float, floor_window: float) -> float:
 	var support_size: float = minf(top_size.x, top_size.z)
 	var distance_pressure: float = get_distance_pressure_for(distance)
 	var distance_factor: float = lerpf(NEAR_WINDOW_BONUS, FAR_WINDOW_PENALTY, distance_pressure)
 	var difficulty_factor: float = lerpf(1.0, DIFFICULTY_WINDOW_TIGHTEN, get_difficulty_pressure())
 	return maxf(
-		PERFECT_FLOOR * difficulty_factor,
-		PERFECT_DISTANCE * clampf(support_size / 2.4, 0.65, 1.0) * distance_factor * difficulty_factor
+		floor_window * difficulty_factor,
+		distance_window * clampf(support_size / 2.4, 0.65, 1.0) * distance_factor * difficulty_factor
 	)
 
 
+func get_perfect_window(distance: float) -> float:
+	return get_scaled_window(distance, PERFECT_DISTANCE, PERFECT_FLOOR)
+
+
+func get_charge_correction_window(distance: float) -> float:
+	return get_scaled_window(distance, CHARGE_CORRECTION_DISTANCE, CHARGE_CORRECTION_FLOOR)
+
+
 func get_charge_tolerance_half_window(distance: float) -> float:
-	return maxf(get_perfect_window(distance) / maxf(MAX_JUMP - MIN_JUMP, 0.001), 0.006)
+	return maxf(get_charge_correction_window(distance) / maxf(MAX_JUMP - MIN_JUMP, 0.001), 0.006)
 
 
 func update_charge_marker() -> void:
