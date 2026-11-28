@@ -19,7 +19,7 @@ SPDX-License-Identifier: CC-BY-NC-SA-4.0
 包括但不限于：
 
 - `assets/audio/bgm.ogg`：由 YuE2 6B 模型生成的 AI 音频；
-- `assets/audio/sfx/*.ogg`、`assets/audio/sfx/wav/*.wav` 与 `assets/audio/sfx/Bicy.wav`：程序化合成音效，适用 CC BY-NC-SA 4.0；
+- `assets/audio/sfx/*.ogg` 与 `assets/audio/sfx/Bicy.wav`：程序化合成音效，适用 CC BY-NC-SA 4.0；
 - `assets/icons/icon.svg`：应用图标；
 - `assets/icons/BicyStudioLogo.png`：启动动画中的工作室标识；
 - `assets/shaders/*.gdshader` 与 `assets/shaders/skins/*.gdshader`：着色器源码按 AGPL-3.0-only 处理，不作为 CC 素材；

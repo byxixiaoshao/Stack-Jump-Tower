@@ -22,4 +22,4 @@
 - `assets/audio/bgm.ogg`：AI 生成音频，模型 YuE2 6B。
 - `assets/icons/icon.svg`：项目图标，适用 CC BY-NC-SA 4.0。
 - `assets/icons/BicyStudioLogo.png`：启动动画中的工作室标识，适用 CC BY-NC-SA 4.0。
-- `assets/audio/sfx/*.ogg` 与 `assets/audio/sfx/wav/*.wav`：程序化合成音效，非第三方素材；适用 CC BY-NC-SA 4.0。
+- `assets/audio/sfx/*.ogg` 与 `assets/audio/sfx/Bicy.wav`：程序化合成音效，非第三方素材；适用 CC BY-NC-SA 4.0。
