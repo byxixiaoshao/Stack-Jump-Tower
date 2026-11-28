@@ -22,7 +22,7 @@ English jam submission copy, controls, AI disclosure, and licenses are in [JAM_S
 
 - **Shift mode**：日间 / 暗夜模式切换，视角、配色、雾色和 UI 一起变化。
 - **Shift skin**：15 套方块皮肤，可在主菜单预览并应用。
-- **Shift perspective**：回放模式支持上下平移和左右环绕观察堆塔。
+- **Shift perspective**：回放模式支持上下平移、左右环绕和滚轮/双指缩放观察堆塔。
 - **Shift position**：发射、落点、裁切、塔层偏移都围绕“位置变化”展开。
 - **Shift state**：蓄力条常驻显示，状态变化始终可读。
 
@@ -44,8 +44,8 @@ English jam submission copy, controls, AI disclosure, and licenses are in [JAM_S
 
 | 场景 | 操作 |
 | --- | --- |
-| 游戏中 | 长按蓄力，松手发射 |
-| 回放中 | 上下滑动平移，左右滑动旋转，`Esc` 返回 |
+| 游戏中 | 触屏长按蓄力、松手发射；电脑按住 `Space` 蓄力、松开发射 |
+| 回放中 | 上下拖动平移，左右拖动旋转；滚轮缩放正交相机（10–40），双指捏合同样可缩放，`Esc` 返回 |
 | 主菜单 | 点击 `SETTINGS` 切换语言、音乐、昼夜模式、画质并查看隐私政策 |
 
 ## 技术信息

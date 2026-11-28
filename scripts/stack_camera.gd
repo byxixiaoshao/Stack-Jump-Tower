@@ -99,3 +99,11 @@ func tick_settle(delta: float) -> void:
 
 func has_finished_zoom() -> bool:
 	return zoom_finished
+
+
+func get_orthogonal_size() -> float:
+	return camera.size
+
+
+func set_orthogonal_size(value: float) -> void:
+	camera.size = value

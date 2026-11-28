@@ -8,7 +8,7 @@ Stack Jump is a small 3D arcade game about timing, overlap, and constant change.
 
 - **Shift mode:** switch between day and night; palette, fog, camera feel, and UI all change.
 - **Shift skin:** 15 block skins can be previewed and applied from the main menu.
-- **Shift perspective:** replay mode supports vertical panning and horizontal orbit around the tower.
+- **Shift perspective:** replay mode supports vertical panning, horizontal orbit, and wheel/pinch zoom around the tower.
 - **Shift position:** every launch, landing, cut, and tower offset changes the next move.
 - **Shift state:** the charge bar is always visible, so the current state stays readable.
 
@@ -25,8 +25,8 @@ Stack Jump is a small 3D arcade game about timing, overlap, and constant change.
 
 | Context | Controls |
 | --- | --- |
-| Game | Hold to charge, release to launch |
-| Replay | Swipe up/down to pan, swipe left/right to orbit, `Esc` to go back |
+| Game | Touch and hold to charge, release to launch; on desktop hold `Space` to charge and release to launch |
+| Replay | Drag up/down to pan, left/right to orbit; mouse wheel or two-finger pinch zooms the orthographic camera (10–40), `Esc` to go back |
 | Main menu | Open `SETTINGS` for language, music, day/night mode, graphics quality, and privacy policy; the main menu also has skin and history buttons |
 
 ## Features

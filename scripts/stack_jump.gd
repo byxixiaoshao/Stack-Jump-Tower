@@ -54,6 +54,9 @@ const SETTLE_BUTTON_SECONDS: float = 0.62
 const GAME_OVER_FADE_SECONDS: float = 0.70
 const TUTORIAL_CONFIG := "user://tutorial.cfg"
 const REPLAY_EASE_SECONDS: float = 0.45
+const REPLAY_ZOOM_MIN: float = 10.0
+const REPLAY_ZOOM_MAX: float = 40.0
+const REPLAY_WHEEL_ZOOM_STEP: float = 1.6
 const ACCENT_COLOR := Color(0.36, 0.64, 0.61, 1.0)
 const SURFACE_COLOR := Color(0.42, 0.46, 0.47, 1.0)
 const LANDING_FLASH_SECONDS: float = 0.12
@@ -119,6 +122,11 @@ var replay_target_orbit: float = 0.0
 var replay_scroll_from: float = 0.0
 var replay_orbit_from: float = 0.0
 var replay_ease_time: float = 1.0
+var replay_target_zoom: float = 16.0
+var replay_zoom_from: float = 16.0
+var replay_touch_points: Dictionary = {}
+var replay_pinch_distance: float = 0.0
+var charge_source: String = ""
 var launcher_platforms: Array[Node3D] = []
 
 var launcher_fade_meshes: Array[MeshInstance3D] = []
@@ -727,6 +735,7 @@ func reset_game() -> void:
 	replay_run_data.clear()
 	charge = 0.0
 	charge_direction = 1.0
+	charge_source = ""
 	paused = false
 	timer_started = false
 	run_start_msec = 0
@@ -784,6 +793,7 @@ func vec3_from(value: Variant) -> Vector3:
 func begin_replay_ease() -> void:
 	replay_scroll_from = replay_scroll_offset
 	replay_orbit_from = -pedestal.rotation.y
+	replay_zoom_from = float(stack_camera.call("get_orthogonal_size"))
 	replay_ease_time = 0.0
 
 
@@ -791,6 +801,15 @@ func replay_bezier(t: float) -> float:
 	var x := clampf(t, 0.0, 1.0)
 	var u := 1.0 - x
 	return 1.0 - u * u * u
+
+
+func replay_touch_distance() -> float:
+	var points := replay_touch_points.values()
+	if points.size() < 2:
+		return 0.0
+	var first: Vector2 = points[0]
+	var second: Vector2 = points[1]
+	return first.distance_to(second)
 
 
 func replay_color(index: int) -> Color:
@@ -905,7 +924,9 @@ func _toggle_replay_skin(enabled: bool) -> void:
 	ui.call("set_pause_display", false, true, enabled)
 	_apply_replay_skin(enabled)
 	_rebuild_replay_blocks()
+	var replay_zoom: float = float(stack_camera.call("get_orthogonal_size"))
 	stack_camera.call("reset_rig")
+	stack_camera.call("set_orthogonal_size", replay_zoom)
 	stack_camera.call("tick_follow", 1.0, top_center.y)
 	play_sound("ui")
 
@@ -934,6 +955,11 @@ func enter_replay(run: Dictionary) -> void:
 	replay_target_orbit = 0.0
 	replay_orbit_from = 0.0
 	replay_ease_time = 1.0
+	replay_target_zoom = 16.0
+	replay_zoom_from = 16.0
+	replay_touch_points.clear()
+	replay_pinch_distance = 0.0
+	stack_camera.call("set_orthogonal_size", 16.0)
 	replay_dragging = false
 
 	score = int(run.get("score", 0))
@@ -980,8 +1006,9 @@ func spawn_launcher() -> void:
 	update_charge_marker()
 
 
-func start_charge() -> void:
+func start_charge(source: String = "pointer") -> void:
 	state = State.CHARGING
+	charge_source = source
 	if not timer_started:
 		timer_started = true
 		run_start_msec = Time.get_ticks_msec()
@@ -1004,6 +1031,7 @@ func launch_block() -> void:
 	state = State.FLYING
 	var power: float = clampf(charge, 0.0, 1.0)
 	charge = 0.0
+	charge_source = ""
 
 	flight_start = launcher_block.global_position
 	var axis := get_platform_axis(active_platform_index)
@@ -1219,6 +1247,7 @@ func apply_revive() -> void:
 	focus_streak = 0
 	charge = 0.0
 	charge_direction = 1.0
+	charge_source = ""
 	fall_velocity = 0.0
 	fall_drift = Vector3.ZERO
 	flight_t = 0.0
@@ -1489,9 +1518,15 @@ func restore_launcher_fade() -> void:
 	launcher_fade_active = false
 
 
-func is_press(event: InputEvent) -> bool:
-	if event is InputEventKey:
-		return event.pressed and not event.echo and event.keycode == KEY_SPACE
+func is_space_press(event: InputEvent) -> bool:
+	return event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE
+
+
+func is_space_release(event: InputEvent) -> bool:
+	return event is InputEventKey and not event.pressed and not event.echo and event.keycode == KEY_SPACE
+
+
+func is_pointer_press(event: InputEvent) -> bool:
 	if event is InputEventMouseButton:
 		return event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 	if event is InputEventScreenTouch:
@@ -1499,14 +1534,20 @@ func is_press(event: InputEvent) -> bool:
 	return false
 
 
-func is_release(event: InputEvent) -> bool:
-	if event is InputEventKey:
-		return not event.pressed and event.keycode == KEY_SPACE
+func is_pointer_release(event: InputEvent) -> bool:
 	if event is InputEventMouseButton:
 		return not event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 	if event is InputEventScreenTouch:
 		return not event.pressed
 	return false
+
+
+func is_press(event: InputEvent) -> bool:
+	return is_space_press(event) or is_pointer_press(event)
+
+
+func is_release(event: InputEvent) -> bool:
+	return is_space_release(event) or is_pointer_release(event)
 
 
 func is_pointer_over_pause_button(event: InputEvent) -> bool:
@@ -1525,17 +1566,30 @@ func _input(event: InputEvent) -> void:
 		return
 	if bool(ui.call("is_tutorial_visible")):
 		return
-	if event is InputEventKey:
+	var space_press: bool = is_space_press(event)
+	var space_release: bool = is_space_release(event)
+	if event is InputEventKey and not space_press and not space_release:
 		var focus_owner := get_viewport().gui_get_focus_owner()
 		if focus_owner is Button and focus_owner.visible:
 			return
 	if is_pointer_over_pause_button(event):
 		return
-	if state == State.IDLE and is_press(event):
-		start_charge()
+	if state == State.IDLE and space_press:
+		var space_focus_owner := get_viewport().gui_get_focus_owner()
+		if space_focus_owner is Control:
+			(space_focus_owner as Control).release_focus()
+		start_charge("keyboard")
 		get_viewport().set_input_as_handled()
 		return
-	if state == State.CHARGING and is_release(event):
+	if state == State.IDLE and is_pointer_press(event):
+		start_charge("pointer")
+		get_viewport().set_input_as_handled()
+		return
+	if state == State.CHARGING and charge_source == "keyboard" and space_release:
+		launch_block()
+		get_viewport().set_input_as_handled()
+		return
+	if state == State.CHARGING and charge_source == "pointer" and is_pointer_release(event):
 		launch_block()
 		get_viewport().set_input_as_handled()
 
@@ -1553,11 +1607,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			var mouse_event: InputEventMouseButton = event
 			if mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP:
 				begin_replay_ease()
-				replay_target_scroll = clampf(replay_target_scroll - 0.8, replay_scroll_min, replay_scroll_max)
+				replay_target_zoom = clampf(replay_target_zoom - REPLAY_WHEEL_ZOOM_STEP, REPLAY_ZOOM_MIN, REPLAY_ZOOM_MAX)
 				return
 			if mouse_event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 				begin_replay_ease()
-				replay_target_scroll = clampf(replay_target_scroll + 0.8, replay_scroll_min, replay_scroll_max)
+				replay_target_zoom = clampf(replay_target_zoom + REPLAY_WHEEL_ZOOM_STEP, REPLAY_ZOOM_MIN, REPLAY_ZOOM_MAX)
 				return
 			if mouse_event.button_index == MOUSE_BUTTON_LEFT:
 				replay_dragging = mouse_event.pressed
@@ -1574,15 +1628,34 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if event is InputEventScreenTouch:
 			var touch: InputEventScreenTouch = event
-			replay_dragging = touch.pressed
-			replay_drag_start = touch.position
-			replay_drag_scroll = replay_target_scroll
-			replay_drag_orbit = replay_target_orbit
+			if touch.pressed:
+				replay_touch_points[touch.index] = touch.position
+			else:
+				replay_touch_points.erase(touch.index)
+			if replay_touch_points.size() >= 2:
+				replay_pinch_distance = replay_touch_distance()
+				replay_zoom_from = float(stack_camera.call("get_orthogonal_size"))
+				replay_dragging = false
+			else:
+				replay_pinch_distance = 0.0
+				replay_dragging = replay_touch_points.size() == 1 and touch.pressed
+				if replay_dragging:
+					replay_drag_start = touch.position
+					replay_drag_scroll = replay_target_scroll
+					replay_drag_orbit = replay_target_orbit
 			return
 		if event is InputEventScreenDrag:
 			var swipe: InputEventScreenDrag = event
+			replay_touch_points[swipe.index] = swipe.position
+			if replay_touch_points.size() >= 2 and replay_pinch_distance > 0.0:
+				var current_distance: float = replay_touch_distance()
+				if current_distance > 0.0:
+					replay_target_zoom = clampf(replay_zoom_from * replay_pinch_distance / current_distance, REPLAY_ZOOM_MIN, REPLAY_ZOOM_MAX)
+					stack_camera.call("set_orthogonal_size", replay_target_zoom)
+					replay_ease_time = 1.0
+				return
 			begin_replay_ease()
-			replay_target_scroll = clampf(replay_target_scroll + swipe.relative.y * 0.035, replay_scroll_min, replay_scroll_max)
+			replay_target_scroll = clampf(replay_drag_scroll + swipe.relative.y * 0.035, replay_scroll_min, replay_scroll_max)
 			replay_target_orbit -= swipe.relative.x * 0.008
 			return
 		return
@@ -1641,6 +1714,8 @@ func _process(delta: float) -> void:
 		var eased: float = replay_bezier(replay_ease_time)
 		replay_scroll_offset = lerpf(replay_scroll_from, replay_target_scroll, eased)
 		pedestal.rotation.y = -lerpf(replay_orbit_from, replay_target_orbit, eased)
+		var zoom: float = lerpf(replay_zoom_from, replay_target_zoom, eased)
+		stack_camera.call("set_orthogonal_size", clampf(zoom, REPLAY_ZOOM_MIN, REPLAY_ZOOM_MAX))
 	if state == State.GAME_OVER and not replay_mode and bool(stack_camera.call("has_finished_zoom")):
 		pedestal.rotation.y -= settle_orbit_speed * delta
 	update_sky_stars()
