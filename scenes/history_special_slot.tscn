@@ -60,6 +60,8 @@ content_margin_bottom = 10.0
 [node name="HistorySpecialSlot" type="Button"]
 custom_minimum_size = Vector2(0, 96)
 layout_mode = 1
+size_flags_horizontal = 3
+size_flags_vertical = 3
 focus_mode = 2
 text = ""
 clip_text = false
