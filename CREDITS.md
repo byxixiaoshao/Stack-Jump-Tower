@@ -23,6 +23,11 @@
 - `assets/audio/bgm.ogg`：由 YuE2 6B 生成的 AI 音频。
 - `assets/audio/sfx/*.ogg` 与 `assets/audio/sfx/wav/*.wav`：程序化合成音效，非第三方采样；适用 CC BY-NC-SA 4.0，详见 `assets/ASSET_LICENSE.md`。
 
+## 图像来源
+
+- `assets/icons/icon.svg`：项目图标，适用 CC BY-NC-SA 4.0。
+- `assets/icons/BicyStudioLogo.png`：启动动画中的工作室标识，适用 CC BY-NC-SA 4.0。
+
 ## 许可
 
 - 源码：AGPL-3.0-only，详见根目录 `LICENSE`。
