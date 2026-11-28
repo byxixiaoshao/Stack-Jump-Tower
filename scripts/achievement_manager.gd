@@ -79,6 +79,10 @@ func save_data() -> void:
 	file.store_string(JSON.stringify(payload, "\t"))
 
 
+func get_definitions() -> Dictionary:
+	return ACHIEVEMENTS
+
+
 func get_snapshot() -> Dictionary:
 	var snapshot: Dictionary = {}
 	for id in ACHIEVEMENTS:

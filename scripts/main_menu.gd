@@ -24,6 +24,9 @@ var skin_page: int = 0
 var preview_skin_id: String = ""
 var privacy_reopening: bool = false
 var settings_reopening: bool = false
+var achievement_row_bg: Color = Color(1.0, 1.0, 0.99, 0.68)
+var achievement_row_border: Color = Color(0.82, 0.86, 0.85, 0.75)
+var achievement_row_text: Color = Color(0.16, 0.19, 0.2, 1.0)
 
 @onready var title_label: Label = $Title
 @onready var play_button: Button = $PlayButton
@@ -40,6 +43,11 @@ var settings_reopening: bool = false
 @onready var theme_button: Button = $SettingsPopup/SettingsVBox/SettingsRows/ThemeButton
 @onready var quality_button: Button = $SettingsPopup/SettingsVBox/SettingsRows/QualityButton
 @onready var privacy_button: Button = $SettingsPopup/SettingsVBox/SettingsRows/PrivacyButton
+@onready var achievements_button: Button = $AchievementsButton
+@onready var achievements_popup: Panel = $AchievementsPopup
+@onready var achievements_title_label: Label = $AchievementsPopup/AchievementsVBox/HeaderHBox/Title
+@onready var achievements_close_button: Button = $AchievementsPopup/AchievementsVBox/HeaderHBox/CloseButton
+@onready var achievements_rows: VBoxContainer = $AchievementsPopup/AchievementsVBox/AchievementsScroll/AchievementsRows
 @onready var skin_popup: Panel = $SkinPopup
 @onready var skin_grid: GridContainer = $SkinPopup/MainVBox/SkinGrid
 @onready var skin_close_button: Button = $SkinPopup/MainVBox/HeaderHBox/CloseButton
@@ -106,6 +114,11 @@ func _ready() -> void:
 	history_next_button.pressed.connect(change_history_page.bind(1))
 	settings_button.pressed.connect(open_settings_popup)
 	settings_close_button.pressed.connect(close_settings_popup)
+	achievements_button.pressed.connect(open_achievements_popup)
+	achievements_close_button.pressed.connect(close_achievements_popup)
+	var achievement_manager := get_node_or_null("/root/AchievementManager")
+	if achievement_manager != null and not achievement_manager.is_connected("achievements_changed", Callable(self, "_on_achievements_changed")):
+		achievement_manager.connect("achievements_changed", Callable(self, "_on_achievements_changed"))
 	language_button.pressed.connect(toggle_language)
 	privacy_button.pressed.connect(open_privacy_popup)
 	music_button.pressed.connect(toggle_music)
@@ -176,6 +189,12 @@ func apply_translations() -> void:
 		settings_title_label.text = skin_text("设置", "SETTINGS")
 	if settings_close_button != null:
 		settings_close_button.text = skin_text("关闭", "CLOSE")
+	if achievements_button != null:
+		achievements_button.text = skin_text("成就", "ACHIEVEMENTS")
+	if achievements_title_label != null:
+		achievements_title_label.text = skin_text("成就", "ACHIEVEMENTS")
+	if achievements_close_button != null:
+		achievements_close_button.text = skin_text("关闭", "CLOSE")
 	if language_button != null:
 		language_button.text = tr_key("menu.language")
 	if skin_title_label != null:
@@ -239,6 +258,67 @@ func close_settings_popup() -> void:
 	hide_popup(settings_popup)
 
 
+func open_achievements_popup() -> void:
+	if achievements_popup == null:
+		return
+	play_sound("ui")
+	show_popup(achievements_popup)
+	refresh_achievements()
+
+
+func close_achievements_popup() -> void:
+	if achievements_popup == null:
+		return
+	play_sound("ui")
+	hide_popup(achievements_popup)
+
+
+func refresh_achievements() -> void:
+	if achievements_rows == null:
+		return
+	for child in achievements_rows.get_children():
+		child.queue_free()
+	var manager := get_node_or_null("/root/AchievementManager")
+	if manager == null:
+		return
+	var definitions: Dictionary = manager.call("get_definitions")
+	var snapshot: Dictionary = manager.call("get_snapshot")
+	for id in definitions:
+		var definition: Dictionary = definitions[id]
+		var unlocked := bool(snapshot.get(id, false))
+		var panel := PanelContainer.new()
+		panel.custom_minimum_size = Vector2(0.0, 76.0)
+		var style := StyleBoxFlat.new()
+		style.bg_color = achievement_row_bg
+		style.border_color = achievement_row_border
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(12)
+		style.set_content_margin_all(12)
+		panel.add_theme_stylebox_override("panel", style)
+		var label := Label.new()
+		var title := _achievement_text(definition, "zh", "en")
+		var hint := _achievement_text(definition, "hint_zh", "hint_en")
+		label.text = "%s\n%s：%s" % [title, skin_text("已解锁", "UNLOCKED") if unlocked else skin_text("未解锁", "LOCKED"), hint]
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.custom_minimum_size = Vector2(420.0, 0.0)
+		label.add_theme_font_size_override("font_size", 17)
+		label.add_theme_color_override("font_color", achievement_row_text)
+		panel.add_child(label)
+		achievements_rows.add_child(panel)
+
+
+func _achievement_text(definition: Dictionary, zh_key: String, en_key: String) -> String:
+	if current_locale == LOCALE_ZH:
+		return String(definition.get(zh_key, ""))
+	return String(definition.get(en_key, ""))
+
+
+func _on_achievements_changed(_snapshot: Dictionary) -> void:
+	if achievements_popup != null and achievements_popup.visible:
+		refresh_achievements()
+
+
 func cycle_quality() -> void:
 	var settings := get_node_or_null("/root/SettingsManager")
 	if settings == null:
@@ -285,12 +365,13 @@ func show_popup(popup: Control) -> void:
 
 func hide_popup(popup: Control) -> void:
 	popup.visible = false
-	if not settings_popup.visible and not skin_popup.visible and not privacy_popup.visible and not history_popup.visible:
+	if not settings_popup.visible and not achievements_popup.visible and not skin_popup.visible and not privacy_popup.visible and not history_popup.visible:
 		popup_dim.visible = false
 
 
 func close_all_popups() -> void:
 	settings_popup.visible = false
+	achievements_popup.visible = false
 	skin_popup.visible = false
 	privacy_popup.visible = false
 	history_popup.visible = false
@@ -712,6 +793,9 @@ func update_scene_mode_ui() -> void:
 	var panel_bg: Color = palette.get("ui_panel_bg", Color(1.0, 1.0, 0.99, 0.92))
 	var panel_border: Color = palette.get("ui_panel_border", Color(0.82, 0.86, 0.85, 0.75))
 	var ui_text_color: Color = palette.get("ui_text", Color(0.16, 0.19, 0.2, 1.0))
+	achievement_row_bg = panel_bg
+	achievement_row_border = panel_border
+	achievement_row_text = ui_text_color
 	var caption_color: Color = palette.get("ui_caption", Color(0.42, 0.46, 0.47, 1.0))
 	var hint_text: Color = palette.get("ui_hint_text", Color(1.0, 1.0, 1.0, 1.0))
 	var accent_color: Color = palette.get("ui_accent", ACCENT_COLOR)
@@ -733,20 +817,21 @@ func update_scene_mode_ui() -> void:
 	var rect_color: Color = palette.get("menu_background", Color(0.95, 0.96, 0.95, 1))
 	background_rect.color = rect_color
 	popup_dim.color = palette.get("ui_dim", Color(0.08, 0.1, 0.1, 0.62))
-	for panel in [settings_popup, skin_popup, privacy_popup, history_popup]:
+	for panel in [settings_popup, achievements_popup, skin_popup, privacy_popup, history_popup]:
 		_set_style(panel.get_theme_stylebox("panel") as StyleBoxFlat, panel_bg, panel_border)
 	for button in [play_button, privacy_accept_button]:
 		_set_button_style(button, accent_color, accent_pressed, accent_hover, accent_color)
 	for button in [skin_button, history_button, quality_button, skin_apply_button, history_best_button, history_close_button, privacy_decline_button]:
 		_set_button_style(button, guide_bg, guide_pressed, guide_hover, panel_border)
-	for button in [settings_button, settings_close_button, language_button, privacy_button, music_button, theme_button, skin_close_button, skin_prev_button, skin_next_button, history_prev_button, history_next_button]:
+	for button in [settings_button, settings_close_button, achievements_button, achievements_close_button, language_button, privacy_button, music_button, theme_button, skin_close_button, skin_prev_button, skin_next_button, history_prev_button, history_next_button]:
 		_set_button_style(button, lang_bg, lang_pressed, lang_hover, panel_border)
 	for button in [play_button, privacy_accept_button, skin_apply_button]:
 		_set_button_text(button, hint_text)
-	for button in [skin_button, history_button, settings_button, settings_close_button, language_button, privacy_button, music_button, theme_button, quality_button, skin_close_button, skin_prev_button, skin_next_button, history_best_button, history_close_button, history_prev_button, history_next_button, privacy_decline_button]:
+	for button in [skin_button, history_button, settings_button, settings_close_button, achievements_button, achievements_close_button, language_button, privacy_button, music_button, theme_button, quality_button, skin_close_button, skin_prev_button, skin_next_button, history_best_button, history_close_button, history_prev_button, history_next_button, privacy_decline_button]:
 		_set_button_text(button, ui_text_color)
 	_set_font_color(title_label, ui_text_color)
 	_set_font_color(settings_title_label, caption_color)
+	_set_font_color(achievements_title_label, caption_color)
 	_set_font_color(skin_title_label, caption_color)
 	_set_font_color(privacy_body_label, caption_color)
 	_set_font_color(history_title_label, caption_color)
@@ -755,6 +840,8 @@ func update_scene_mode_ui() -> void:
 	_set_font_color(preview_base_label, caption_color)
 	_set_font_color(preview_block_label, caption_color)
 	_set_font_color(preview_tower_label, caption_color)
+	if achievements_popup != null and achievements_popup.visible:
+		refresh_achievements()
 
 
 func _set_style(style: StyleBoxFlat, bg: Color, border: Color) -> void:
@@ -926,6 +1013,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if settings_popup != null and settings_popup.visible:
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 			close_settings_popup()
+		return
+	if achievements_popup != null and achievements_popup.visible:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			close_achievements_popup()
 		return
 	if history_popup != null and history_popup.visible:
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
