@@ -745,9 +745,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -320.0
-offset_top = -510.0
+offset_top = -560.0
 offset_right = 320.0
-offset_bottom = 500.0
+offset_bottom = 560.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("guide_panel_style")
@@ -797,7 +797,7 @@ theme_override_styles/hover = SubResource("lang_hover")
 theme_override_styles/focus = SubResource("focus_empty")
 text = "CLOSE"
 
-[node name="HistoryScroll" type="ScrollContainer" parent="HistoryPopup" unique_id=874512306]
+[node name="HistoryRows" type="VBoxContainer" parent="HistoryPopup" unique_id=1494575334]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -808,10 +808,6 @@ offset_right = -24.0
 offset_bottom = -108.0
 grow_horizontal = 2
 grow_vertical = 2
-
-[node name="HistoryRows" type="VBoxContainer" parent="HistoryPopup/HistoryScroll" unique_id=1494575334]
-layout_mode = 2
-size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
 [node name="HistoryNav" type="HBoxContainer" parent="HistoryPopup" unique_id=1004635340]
