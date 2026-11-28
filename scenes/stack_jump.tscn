@@ -513,13 +513,53 @@ theme_override_styles/fill = SubResource("bar_fill_style")
 max_value = 1.0
 show_percentage = false
 
-[node name="ChargeTierBand" type="ColorRect" parent="UI/ChargeHud/ChargeBar" unique_id=364330221]
+[node name="TierLeftFar" type="ColorRect" parent="UI/ChargeHud/ChargeBar" unique_id=364330221]
 layout_mode = 1
 anchors_preset = 9
 anchor_bottom = 1.0
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.36, 0.64, 0.61, 0.16)
+color = Color(0.36, 0.64, 0.61, 0.10)
+
+[node name="TierLeftMid" type="ColorRect" parent="UI/ChargeHud/ChargeBar" unique_id=364330222]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36, 0.64, 0.61, 0.15)
+
+[node name="TierLeftNear" type="ColorRect" parent="UI/ChargeHud/ChargeBar" unique_id=364330223]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36, 0.64, 0.61, 0.22)
+
+[node name="TierRightNear" type="ColorRect" parent="UI/ChargeHud/ChargeBar" unique_id=364330224]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36, 0.64, 0.61, 0.22)
+
+[node name="TierRightMid" type="ColorRect" parent="UI/ChargeHud/ChargeBar" unique_id=364330225]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36, 0.64, 0.61, 0.15)
+
+[node name="TierRightFar" type="ColorRect" parent="UI/ChargeHud/ChargeBar" unique_id=364330226]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36, 0.64, 0.61, 0.10)
 
 [node name="ChargeMarker" type="ColorRect" parent="UI/ChargeHud/ChargeBar" unique_id=364330220]
 layout_mode = 1

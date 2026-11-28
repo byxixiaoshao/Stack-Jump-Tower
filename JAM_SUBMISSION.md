@@ -29,12 +29,12 @@ Stack Jump is a small 3D arcade game about timing, overlap, and constant change.
 | Replay | Drag up/down to pan, left/right to orbit; mouse wheel or two-finger pinch zooms the orthographic camera (10–40), `Esc` to go back |
 | Main menu | Open `SETTINGS` for language, music, day/night mode, graphics quality, and privacy policy; the main menu also has skin and history buttons |
 
-The charge bar shows two bands: a narrow bright perfect band and a wider faint tier band. Only releases inside the perfect band lock to the target distance; everything outside is trimmed by actual offset with graded feedback from slight, close, good, offset, wide, to edge.
+The charge bar shows a narrow bright perfect band and a wider faint segmented reference band in the same color family. Only releases inside the perfect band lock to the target distance; everything outside is trimmed by actual offset with graded feedback from slight, close, good, offset, wide, to edge. The history popup switches between run history and career records.
 
 ## Features
 
 - One-free-revive loop with a visible revive choice panel.
-- Local history with deletable recent runs (32 max), three side-by-side pinned slots for best rating, most blocks and best score, plus replay of any kept run.
+- Local history with deletable recent runs (32 max), three side-by-side pinned slots for best rating, most blocks and best score, replay of any kept run, and a career tab with accumulated runs, score, blocks, time, and best achievements.
 - Day/night SHIFT mode with distinct palettes and transition effects.
 - 15 procedural toon-style block skins.
 - Simplified Chinese and English localization; game language follows the system locale when possible.

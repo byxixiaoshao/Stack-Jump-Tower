@@ -20,6 +20,10 @@ privacy.decline,仅必要功能,ESSENTIAL ONLY
 privacy.keep,保持当前选择,KEEP CURRENT CHOICE
 privacy.withdraw,撤回并清除数据,WITHDRAW & CLEAR DATA
 history.title,历史成绩,HISTORY
+history.title_runs,游戏记录,RUN HISTORY
+history.title_career,生涯记录,CAREER
+history.mode_runs,游戏记录,RUN HISTORY
+history.mode_career,生涯记录,CAREER
 history.empty,还没有历史成绩,NO RUNS RECORDED YET
 history.best,"最高分 %d  ·  用时 %s  ·  %d 块  ·  综合 %d  ·  点击查看","BEST %d  ·  TIME %s  ·  BLOCKS %d  ·  RATING %d  ·  TAP TO VIEW"
 history.close,关闭,CLOSE
@@ -28,6 +32,15 @@ history.item_title,"#%d  ·  %d 分","#%d  ·  %d PTS"
 history.item_detail,"%s  ·  %d 块  ·  综合 %d","%s  ·  %d BLOCKS  ·  RATING %d"
 history.item_revived,复活,REVIVED
 history.back,返回,BACK
+career.runs,"总局数 %d","RUNS %d"
+career.score,"总分 %d","TOTAL SCORE %d"
+career.blocks,"总块数 %d","TOTAL BLOCKS %d"
+career.duration,"总用时 %s","TOTAL TIME %s"
+career.best_score,"最高分 %d","BEST SCORE %d"
+career.best_rating,"最佳综合 %d","BEST RATING %d"
+career.best_blocks,"最多块数 %d","BEST BLOCKS %d"
+career.best_prefix,"最长完美前缀 %d","BEST PERFECT PREFIX %d"
+career.best_focus,"最长专注连击 %d","BEST FOCUS STREAK %d"
 replay.hint,"上下滑动升降  ·  左右滑动旋转  ·  Esc 返回","SWIPE UP/DOWN TO PAN  ·  SWIPE LEFT/RIGHT TO ORBIT  ·  ESC TO GO BACK"
 replay.skin_current,当前皮肤,CURRENT SKIN
 replay.skin_original,当局皮肤,ORIGINAL SKIN

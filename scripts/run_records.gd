@@ -8,7 +8,7 @@ signal data_changed(data: Dictionary)
 signal run_finished(run: Dictionary)
 
 const RECORD_FILE := "user://run_records.json"
-const VERSION: int = 5
+const VERSION: int = 6
 const MAX_RUNS: int = 32
 const SPECIAL_SLOT_IDS := ["rating", "blocks", "score"]
 const MAX_BLOCKS: int = 80
@@ -34,7 +34,8 @@ func load_data() -> void:
 		"best_score": 0,
 		"best_run_id": "",
 		"runs": [],
-		"special": {}
+		"special": {},
+		"career": make_empty_career()
 	}
 	if not FileAccess.file_exists(RECORD_FILE):
 		return
@@ -75,6 +76,12 @@ func load_data() -> void:
 			if entry is Dictionary:
 				changed = migrate_run(entry) or changed
 	changed = _refresh_special_slots(data.get("runs", [])) or changed
+	var loaded_career: Variant = loaded.get("career", {})
+	if loaded_version < VERSION or not (loaded_career is Dictionary):
+		data["career"] = build_career_from_runs()
+		changed = true
+	else:
+		data["career"] = normalize_career(loaded_career)
 	data["version"] = VERSION
 	_refresh_best_run(data.get("runs", []))
 	if changed:
@@ -256,6 +263,74 @@ func get_special_run(slot_id: String) -> Dictionary:
 	return {}
 
 
+func make_empty_career() -> Dictionary:
+	return {
+		"runs": 0,
+		"score": 0,
+		"blocks": 0,
+		"duration_ms": 0,
+		"best_score": 0,
+		"best_rating": 0,
+		"best_blocks": 0,
+		"best_prefix": 0,
+		"best_focus": 0
+	}
+
+
+func normalize_career(value: Variant) -> Dictionary:
+	var career := make_empty_career()
+	if not (value is Dictionary):
+		return career
+	for key in career.keys():
+		career[key] = maxi(int((value as Dictionary).get(key, 0)), 0)
+	return career
+
+
+func _accumulate_career_run(career: Dictionary, run: Dictionary) -> void:
+	var blocks: int = maxi(_run_block_count(run), 0)
+	career["runs"] = maxi(int(career.get("runs", 0)), 0) + 1
+	career["score"] = maxi(int(career.get("score", 0)), 0) + maxi(int(run.get("score", 0)), 0)
+	career["blocks"] = maxi(int(career.get("blocks", 0)), 0) + blocks
+	career["duration_ms"] = maxi(int(career.get("duration_ms", 0)), 0) + maxi(int(run.get("duration_ms", 0)), 0)
+	career["best_score"] = maxi(int(career.get("best_score", 0)), maxi(int(run.get("score", 0)), 0))
+	career["best_rating"] = maxi(int(career.get("best_rating", 0)), maxi(int(run.get("rating", 0)), 0))
+	career["best_blocks"] = maxi(int(career.get("best_blocks", 0)), blocks)
+	career["best_prefix"] = maxi(int(career.get("best_prefix", 0)), maxi(int(run.get("perfect_prefix", 0)), 0))
+	career["best_focus"] = maxi(int(career.get("best_focus", 0)), maxi(int(run.get("max_focus_streak", 0)), 0))
+
+
+func build_career_from_runs() -> Dictionary:
+	var career := make_empty_career()
+	var seen := {}
+	var sources: Array = []
+	var runs: Variant = data.get("runs", [])
+	if runs is Array:
+		sources.append_array(runs)
+	for run in get_special_slots().values():
+		sources.append(run)
+	for entry in sources:
+		if not (entry is Dictionary):
+			continue
+		var run: Dictionary = entry
+		var run_id := String(run.get("run_id", ""))
+		if not run_id.is_empty():
+			if seen.has(run_id):
+				continue
+			seen[run_id] = true
+		_accumulate_career_run(career, run)
+	return career
+
+
+func update_career_with_run(run: Dictionary) -> void:
+	var career := normalize_career(data.get("career", {}))
+	_accumulate_career_run(career, run)
+	data["career"] = career
+
+
+func get_career_stats() -> Dictionary:
+	return normalize_career(data.get("career", {}))
+
+
 func delete_run(run_id: String) -> bool:
 	if run_id.is_empty():
 		return false
@@ -360,6 +435,7 @@ func finish_run(info: Dictionary) -> void:
 
 	_refresh_special_slots(list)
 	_refresh_best_run(list)
+	update_career_with_run(current_run)
 
 	while list.size() > MAX_RUNS:
 		list.remove_at(list.size() - 1)
@@ -381,6 +457,7 @@ func apply_remote_data(remote: Dictionary) -> void:
 		"best_run_id": String(remote.get("best_run_id", "")),
 		"runs": [],
 		"special": {},
+		"career": make_empty_career()
 	}
 	var runs: Variant = remote.get("runs", [])
 	if runs is Array:
@@ -401,9 +478,15 @@ func apply_remote_data(remote: Dictionary) -> void:
 				migrate_run(run_copy)
 				slots[slot_id] = run_copy
 		merged["special"] = slots
+	var remote_career: Variant = remote.get("career", {})
+	var has_remote_career: bool = remote_career is Dictionary
+	if has_remote_career:
+		merged["career"] = normalize_career(remote_career)
 	data = merged
 	_refresh_special_slots(data.get("runs", []))
 	_refresh_best_run(data.get("runs", []))
+	if not has_remote_career:
+		data["career"] = build_career_from_runs()
 	save_data()
 
 
@@ -463,7 +546,8 @@ func clear_all_data() -> void:
 		"best_score": 0,
 		"best_run_id": "",
 		"runs": [],
-		"special": {}
+		"special": {},
+		"career": make_empty_career()
 	}
 	current_run.clear()
 	selected_run_id = ""

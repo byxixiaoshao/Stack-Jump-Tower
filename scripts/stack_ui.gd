@@ -27,7 +27,12 @@ const RESULT_BUTTON_RISE: float = 120.0
 @onready var charge_hint: Label = $ChargeHud/ChargeHint
 @onready var charge_hud: Panel = $ChargeHud
 @onready var charge_bar: ProgressBar = $ChargeHud/ChargeBar
-@onready var charge_tier_band: ColorRect = $ChargeHud/ChargeBar/ChargeTierBand
+@onready var tier_left_far: ColorRect = $ChargeHud/ChargeBar/TierLeftFar
+@onready var tier_left_mid: ColorRect = $ChargeHud/ChargeBar/TierLeftMid
+@onready var tier_left_near: ColorRect = $ChargeHud/ChargeBar/TierLeftNear
+@onready var tier_right_near: ColorRect = $ChargeHud/ChargeBar/TierRightNear
+@onready var tier_right_mid: ColorRect = $ChargeHud/ChargeBar/TierRightMid
+@onready var tier_right_far: ColorRect = $ChargeHud/ChargeBar/TierRightFar
 @onready var charge_marker: ColorRect = $ChargeHud/ChargeBar/ChargeMarker
 @onready var perfect_start_top: Label = $ChargeHud/ChargeBar/PerfectStartTop
 @onready var perfect_end_top: Label = $ChargeHud/ChargeBar/PerfectEndTop
@@ -83,6 +88,8 @@ func apply_translations() -> void:
 	score_caption.text = tr("ui.score")
 	charge_caption.text = tr("ui.charge")
 	charge_hint.text = tr("ui.band_perfect")
+	if charge_hint.text == "BAND = PERFECT":
+		charge_hint.text = "完美区 / 分级区" if TranslationServer.get_locale().begins_with("zh") else "BAND = PERFECT / TIERS"
 	retry_button.text = tr("ui.retry")
 	menu_button.text = tr("ui.main_menu")
 	revive_title.text = tr("ui.revive_title")
@@ -158,7 +165,10 @@ func apply_scene_palette(palette: Dictionary, night: bool) -> void:
 	_set_button_colors(tutorial_button, hint_text, hint_text)
 	feedback_label.add_theme_color_override("font_outline_color", outline_color)
 	charge_marker.color = Color(accent_color.r, accent_color.g, accent_color.b, 0.52)
-	charge_tier_band.color = Color(accent_color.r, accent_color.g, accent_color.b, 0.16)
+	var tier_segments := [tier_left_far, tier_left_mid, tier_left_near, tier_right_near, tier_right_mid, tier_right_far]
+	var tier_alphas := [0.10, 0.15, 0.22, 0.22, 0.15, 0.10]
+	for i in range(tier_segments.size()):
+		tier_segments[i].color = Color(accent_color.r, accent_color.g, accent_color.b, tier_alphas[i])
 	if tutorial_dim != null:
 		tutorial_dim.color = dim_color
 	var revive_dim := $RevivePanel/Dim as ColorRect
@@ -292,10 +302,13 @@ func set_charge_marker(required: float, perfect_half_window: float, tier_half_wi
 	var perfect_end: float = clampf(required + perfect_half_window, 0.0, 1.0)
 	var tier_start: float = clampf(required - tier_half_window, 0.0, 1.0)
 	var tier_end: float = clampf(required + tier_half_window, 0.0, 1.0)
-	charge_tier_band.anchor_left = tier_start
-	charge_tier_band.anchor_right = tier_end
-	charge_tier_band.offset_left = 0.0
-	charge_tier_band.offset_right = 0.0
+	var segment_width: float = maxf(tier_half_window - perfect_half_window, 0.0) / 3.0
+	place_charge_segment(tier_left_far, tier_start, tier_start + segment_width)
+	place_charge_segment(tier_left_mid, tier_start + segment_width, tier_start + segment_width * 2.0)
+	place_charge_segment(tier_left_near, tier_start + segment_width * 2.0, perfect_start)
+	place_charge_segment(tier_right_near, perfect_end, perfect_end + segment_width)
+	place_charge_segment(tier_right_mid, perfect_end + segment_width, perfect_end + segment_width * 2.0)
+	place_charge_segment(tier_right_far, perfect_end + segment_width * 2.0, tier_end)
 	charge_marker.anchor_left = perfect_start
 	charge_marker.anchor_right = perfect_end
 	charge_marker.offset_left = 0.0
@@ -304,6 +317,16 @@ func set_charge_marker(required: float, perfect_half_window: float, tier_half_wi
 	place_perfect_triangle(perfect_end_top, perfect_end)
 	place_perfect_triangle(perfect_start_bottom, perfect_start)
 	place_perfect_triangle(perfect_end_bottom, perfect_end)
+
+
+func place_charge_segment(node: ColorRect, start: float, end: float) -> void:
+	if node == null:
+		return
+	node.visible = end > start
+	node.anchor_left = clampf(start, 0.0, 1.0)
+	node.anchor_right = clampf(end, 0.0, 1.0)
+	node.offset_left = 0.0
+	node.offset_right = 0.0
 
 
 func place_perfect_triangle(node: Control, ratio: float) -> void:

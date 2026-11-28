@@ -14,7 +14,7 @@
 
 Stack Jump is a 3D arcade game about timing, overlap, and constant change. Hold to charge, release to launch a block, and keep only the part that overlaps the tower. Perfect hits keep the full block size and build a score combo.
 
-The Game Off 2026 theme **SHIFT** appears in the day/night mode, 15 switchable skins, orbitable replay view, shifting launch positions, and always-readable state changes. The game includes one free revive, local history, best-run replay, four local achievements, Chinese/English localization, a main-menu settings panel, and three graphics quality levels for mobile performance.
+The Game Off 2026 theme **SHIFT** appears in the day/night mode, 15 switchable skins, orbitable replay view, shifting launch positions, and always-readable state changes. The game includes one free revive, local run and career history, best-run replay, four local achievements, Chinese/English localization, a main-menu settings panel, and three graphics quality levels for mobile performance.
 
 English jam submission copy, controls, AI disclosure, and licenses are in [JAM_SUBMISSION.md](JAM_SUBMISSION.md).
 
@@ -36,7 +36,7 @@ English jam submission copy, controls, AI disclosure, and licenses are in [JAM_S
 - 顶部 `PAUSE` 可暂停、重试或返回主菜单；设置仅在主菜单调整。
 - 画质分为低 / 中 / 高：低档关闭全屏雾和动态模糊并降低分辨率；中档降低预览刷新、纹理细节和背景塔数量。
 - 主菜单 `SKIN` 可选择皮肤：单击是预览，按 `APPLY` 才真正应用。
-- 主菜单 `HISTORY` 可查看历史成绩和回放；每页 8 条，不使用滚动容器，每条记录由独立卡片场景渲染，可查看或删除。普通历史只保留最近 32 次；顶部并排展示三个锁定槽：综合评分最高、堆叠数量最高、分数最高，普通裁剪不会移除它们，也不会被删除普通记录影响。
+- 主菜单 `HISTORY` 可切换游戏记录和生涯记录；游戏记录每页 8 条，不使用滚动容器，每条记录由独立卡片场景渲染，可查看或删除。普通历史只保留最近 32 次；顶部并排展示三个锁定槽：综合评分最高、堆叠数量最高、分数最高，普通裁剪不会移除它们，也不会被删除普通记录影响。生涯记录累计总局数、总分、总块数、总用时及最高表现。
 - 单局堆叠到 200 层时程序化全景天空开始向星空渐变，240 层时完全变成星空；回放中向上平移相机也会淡入星空。
 - 主菜单 `ACHIEVEMENTS` 可查看四项本地成就；达成时右上角会弹出不拦截操作的提示。数据只保存在本机，撤回隐私会一并清除。
 
@@ -48,7 +48,7 @@ English jam submission copy, controls, AI disclosure, and licenses are in [JAM_S
 | 回放中 | 上下拖动平移，左右拖动旋转；滚轮缩放正交相机（10–40），双指捏合同样可缩放，`Esc` 返回 |
 | 主菜单 | 点击 `SETTINGS` 切换语言、音乐、昼夜模式、画质并查看隐私政策 |
 
-蓄力条显示两层带：内层窄亮带是完美区，外层淡带是分级区。只有内层带内松手才会锁定目标距离并判完美；带外按实际偏差裁切，并从微偏、接近、不错、偏移、大幅到边缘分级显示。
+蓄力条显示内层窄亮完美区和外层同色系分段参考带。只有内层带内松手才会锁定目标距离并判完美；带外按实际偏差裁切，并从微偏、接近、不错、偏移、大幅到边缘分级显示。历史弹窗可切换游戏记录与生涯记录。
 
 ## 技术信息
 

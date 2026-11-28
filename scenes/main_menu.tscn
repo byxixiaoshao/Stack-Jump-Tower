@@ -762,6 +762,26 @@ theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
 theme_override_font_sizes/font_size = 26
 text = "HISTORY"
 
+[node name="HistoryModeButton" type="Button" parent="HistoryPopup" unique_id=220980975]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -224.0
+offset_top = 24.0
+offset_right = -112.0
+offset_bottom = 68.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
+theme_override_colors/font_pressed_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("lang_normal")
+theme_override_styles/pressed = SubResource("lang_pressed")
+theme_override_styles/hover = SubResource("lang_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "CAREER"
+
 [node name="HistorySpecialSlots" type="HBoxContainer" parent="HistoryPopup" unique_id=205918574]
 layout_mode = 1
 anchors_preset = 10
@@ -792,6 +812,74 @@ theme_override_styles/pressed = SubResource("lang_pressed")
 theme_override_styles/hover = SubResource("lang_hover")
 theme_override_styles/focus = SubResource("focus_empty")
 text = "CLOSE"
+
+[node name="CareerPanel" type="VBoxContainer" parent="HistoryPopup" unique_id=220980976]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 108.0
+offset_right = -24.0
+offset_bottom = -108.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 14
+
+[node name="CareerRuns" type="Label" parent="HistoryPopup/CareerPanel" unique_id=220980977]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+text = "CAREER RUNS"
+
+[node name="CareerScore" type="Label" parent="HistoryPopup/CareerPanel" unique_id=220980978]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+text = "CAREER SCORE"
+
+[node name="CareerBlocks" type="Label" parent="HistoryPopup/CareerPanel" unique_id=220980979]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+text = "CAREER BLOCKS"
+
+[node name="CareerDuration" type="Label" parent="HistoryPopup/CareerPanel" unique_id=220980980]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+text = "CAREER TIME"
+
+[node name="CareerBestScore" type="Label" parent="HistoryPopup/CareerPanel" unique_id=220980981]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+text = "BEST SCORE"
+
+[node name="CareerBestRating" type="Label" parent="HistoryPopup/CareerPanel" unique_id=220980982]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+text = "BEST RATING"
+
+[node name="CareerBestBlocks" type="Label" parent="HistoryPopup/CareerPanel" unique_id=220980983]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+text = "BEST BLOCKS"
+
+[node name="CareerBestPrefix" type="Label" parent="HistoryPopup/CareerPanel" unique_id=220980984]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+text = "BEST PERFECT STREAK"
+
+[node name="CareerBestFocus" type="Label" parent="HistoryPopup/CareerPanel" unique_id=220980985]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+text = "BEST FOCUS STREAK"
 
 [node name="HistoryRows" type="VBoxContainer" parent="HistoryPopup" unique_id=1494575334]
 layout_mode = 1

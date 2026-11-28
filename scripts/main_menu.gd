@@ -22,6 +22,7 @@ var transition_busy: bool = false
 var history_runs: Array = []
 var history_item_palette: Dictionary = {}
 var history_page: int = 0
+var history_mode: String = "runs"
 var skin_page: int = 0
 var preview_skin_id: String = ""
 var privacy_reopening: bool = false
@@ -79,8 +80,20 @@ var achievement_row_text: Color = Color(0.16, 0.19, 0.2, 1.0)
 @onready var privacy_decline_button: Button = $PrivacyPopup/DeclineButton
 @onready var history_popup: Panel = $HistoryPopup
 @onready var history_title_label: Label = $HistoryPopup/Title
+@onready var history_mode_button: Button = $HistoryPopup/HistoryModeButton
 @onready var history_special_slots: HBoxContainer = $HistoryPopup/HistorySpecialSlots
 @onready var history_rows: VBoxContainer = $HistoryPopup/HistoryRows
+@onready var history_nav: HBoxContainer = $HistoryPopup/HistoryNav
+@onready var career_panel: VBoxContainer = $HistoryPopup/CareerPanel
+@onready var career_runs: Label = $HistoryPopup/CareerPanel/CareerRuns
+@onready var career_score: Label = $HistoryPopup/CareerPanel/CareerScore
+@onready var career_blocks: Label = $HistoryPopup/CareerPanel/CareerBlocks
+@onready var career_duration: Label = $HistoryPopup/CareerPanel/CareerDuration
+@onready var career_best_score: Label = $HistoryPopup/CareerPanel/CareerBestScore
+@onready var career_best_rating: Label = $HistoryPopup/CareerPanel/CareerBestRating
+@onready var career_best_blocks: Label = $HistoryPopup/CareerPanel/CareerBestBlocks
+@onready var career_best_prefix: Label = $HistoryPopup/CareerPanel/CareerBestPrefix
+@onready var career_best_focus: Label = $HistoryPopup/CareerPanel/CareerBestFocus
 @onready var history_prev_button: Button = $HistoryPopup/HistoryNav/HistoryPrev
 @onready var history_page_label: Label = $HistoryPopup/HistoryNav/HistoryPageLabel
 @onready var history_next_button: Button = $HistoryPopup/HistoryNav/HistoryNext
@@ -110,6 +123,7 @@ func _ready() -> void:
 	skin_next_button.pressed.connect(_change_skin_page.bind(1))
 	_setup_preview_viewports()
 	history_button.pressed.connect(open_history_popup)
+	history_mode_button.pressed.connect(toggle_history_mode)
 	history_close_button.pressed.connect(close_history_popup)
 	history_prev_button.pressed.connect(change_history_page.bind(-1))
 	history_next_button.pressed.connect(change_history_page.bind(1))
@@ -175,6 +189,24 @@ func save_locale() -> void:
 
 
 func tr_key(key: String) -> String:
+	var fallback := {
+		"history.title_runs": ["游戏记录", "RUN HISTORY"],
+		"history.title_career": ["生涯记录", "CAREER"],
+		"history.mode_runs": ["游戏记录", "RUN HISTORY"],
+		"history.mode_career": ["生涯记录", "CAREER"],
+		"career.runs": ["总局数 %d", "RUNS %d"],
+		"career.score": ["总分 %d", "TOTAL SCORE %d"],
+		"career.blocks": ["总块数 %d", "TOTAL BLOCKS %d"],
+		"career.duration": ["总用时 %s", "TOTAL TIME %s"],
+		"career.best_score": ["最高分 %d", "BEST SCORE %d"],
+		"career.best_rating": ["最佳综合 %d", "BEST RATING %d"],
+		"career.best_blocks": ["最多块数 %d", "BEST BLOCKS %d"],
+		"career.best_prefix": ["最长完美前缀 %d", "BEST PERFECT PREFIX %d"],
+		"career.best_focus": ["最长专注连击 %d", "BEST FOCUS STREAK %d"]
+	}
+	if fallback.has(key):
+		var pair: Array = fallback[key]
+		return String(pair[0] if current_locale == LOCALE_ZH else pair[1])
 	return tr(key)
 
 
@@ -215,7 +247,9 @@ func apply_translations() -> void:
 	if privacy_button != null:
 		privacy_button.text = tr_key("menu.privacy")
 	if history_title_label != null:
-		history_title_label.text = tr_key("history.title")
+		history_title_label.text = tr_key("history.title_career") if history_mode == "career" else tr_key("history.title_runs")
+	if history_mode_button != null:
+		history_mode_button.text = tr_key("history.mode_runs") if history_mode == "career" else tr_key("history.mode_career")
 	if history_close_button != null:
 		history_close_button.text = tr_key("history.close")
 	update_privacy_labels()
@@ -585,8 +619,60 @@ func refresh_history() -> void:
 		var fallback: Array = load_runs_from_disk()
 		if not fallback.is_empty():
 			history_runs = fallback
-	render_special_slots()
-	render_history_page()
+	apply_history_mode()
+	if history_mode == "career":
+		render_career_panel()
+	else:
+		render_special_slots()
+		render_history_page()
+
+
+func toggle_history_mode() -> void:
+	play_sound("ui")
+	history_mode = "career" if history_mode == "runs" else "runs"
+	history_page = 0
+	refresh_history()
+
+
+func apply_history_mode() -> void:
+	var career_mode: bool = history_mode == "career"
+	if history_special_slots != null:
+		history_special_slots.visible = not career_mode
+	if history_rows != null:
+		history_rows.visible = not career_mode
+	if history_nav != null:
+		history_nav.visible = not career_mode
+	if career_panel != null:
+		career_panel.visible = career_mode
+	if history_title_label != null:
+		history_title_label.text = tr_key("history.title_career") if career_mode else tr_key("history.title_runs")
+	if history_mode_button != null:
+		history_mode_button.text = tr_key("history.mode_runs") if career_mode else tr_key("history.mode_career")
+
+
+func render_career_panel() -> void:
+	var records := get_node_or_null("/root/RunRecords")
+	var stats: Dictionary = {}
+	if records != null:
+		stats = records.call("get_career_stats")
+	if career_runs != null:
+		career_runs.text = tr_key("career.runs") % [maxi(int(stats.get("runs", 0)), 0)]
+	if career_score != null:
+		career_score.text = tr_key("career.score") % [maxi(int(stats.get("score", 0)), 0)]
+	if career_blocks != null:
+		career_blocks.text = tr_key("career.blocks") % [maxi(int(stats.get("blocks", 0)), 0)]
+	if career_duration != null:
+		career_duration.text = tr_key("career.duration") % [format_duration(maxi(int(stats.get("duration_ms", 0)), 0))]
+	if career_best_score != null:
+		career_best_score.text = tr_key("career.best_score") % [maxi(int(stats.get("best_score", 0)), 0)]
+	if career_best_rating != null:
+		career_best_rating.text = tr_key("career.best_rating") % [maxi(int(stats.get("best_rating", 0)), 0)]
+	if career_best_blocks != null:
+		career_best_blocks.text = tr_key("career.best_blocks") % [maxi(int(stats.get("best_blocks", 0)), 0)]
+	if career_best_prefix != null:
+		career_best_prefix.text = tr_key("career.best_prefix") % [maxi(int(stats.get("best_prefix", 0)), 0)]
+	if career_best_focus != null:
+		career_best_focus.text = tr_key("career.best_focus") % [maxi(int(stats.get("best_focus", 0)), 0)]
 
 
 func render_special_slots() -> void:
@@ -882,13 +968,13 @@ func update_scene_mode_ui() -> void:
 		_set_style(panel.get_theme_stylebox("panel") as StyleBoxFlat, panel_bg, panel_border)
 	for button in [play_button, privacy_accept_button]:
 		_set_button_style(button, accent_color, accent_pressed, accent_hover, accent_color)
-	for button in [skin_button, history_button, quality_button, skin_apply_button, history_close_button, privacy_decline_button]:
+	for button in [skin_button, history_button, quality_button, skin_apply_button, history_mode_button, history_close_button, privacy_decline_button]:
 		_set_button_style(button, guide_bg, guide_pressed, guide_hover, panel_border)
 	for button in [settings_button, settings_close_button, achievements_button, achievements_close_button, language_button, privacy_button, music_button, theme_button, skin_close_button, skin_prev_button, skin_next_button, history_prev_button, history_next_button]:
 		_set_button_style(button, lang_bg, lang_pressed, lang_hover, panel_border)
 	for button in [play_button, privacy_accept_button, skin_apply_button]:
 		_set_button_text(button, hint_text)
-	for button in [skin_button, history_button, settings_button, settings_close_button, achievements_button, achievements_close_button, language_button, privacy_button, music_button, theme_button, quality_button, skin_close_button, skin_prev_button, skin_next_button, history_close_button, history_prev_button, history_next_button, privacy_decline_button]:
+	for button in [skin_button, history_button, settings_button, settings_close_button, achievements_button, achievements_close_button, language_button, privacy_button, music_button, theme_button, quality_button, skin_close_button, skin_prev_button, skin_next_button, history_mode_button, history_close_button, history_prev_button, history_next_button, privacy_decline_button]:
 		_set_button_text(button, ui_text_color)
 	_set_font_color(title_label, ui_text_color)
 	_set_font_color(settings_title_label, caption_color)
@@ -897,6 +983,8 @@ func update_scene_mode_ui() -> void:
 	_set_font_color(privacy_body_label, caption_color)
 	_set_font_color(history_title_label, caption_color)
 	_set_font_color(history_page_label, caption_color)
+	for label in [career_runs, career_score, career_blocks, career_duration, career_best_score, career_best_rating, career_best_blocks, career_best_prefix, career_best_focus]:
+		_set_font_color(label, caption_color)
 	_set_font_color(skin_page_value_label, caption_color)
 	_set_font_color(preview_base_label, caption_color)
 	_set_font_color(preview_block_label, caption_color)
@@ -904,7 +992,7 @@ func update_scene_mode_ui() -> void:
 	if achievements_popup != null and achievements_popup.visible:
 		refresh_achievements()
 	if history_popup != null and history_popup.visible:
-		render_history_page()
+		refresh_history()
 
 
 func _set_style(style: StyleBoxFlat, bg: Color, border: Color) -> void:
