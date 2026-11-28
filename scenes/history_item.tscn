@@ -2,7 +2,7 @@
 ; Copyright (C) 2026 跳跃堆塔项目作者
 ; 本程序为自由软件：可依据 AGPL-3.0 再分发与修改；详见 LICENSE。
 ; 代码由 opencode/big-pickle 生成；项目实际开始开发时间：2026-11-27 00:46（本地时间）。
-[gd_scene format=3 uid="uid://bh1storycard72k"]
+[gd_scene format=3 uid="uid://cd4ba8yth50xw"]
 
 [ext_resource type="Script" uid="uid://bhi57ory9k2m1" path="res://scripts/history_item.gd" id="1_script"]
 

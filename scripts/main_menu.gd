@@ -666,9 +666,9 @@ func render_history_page() -> void:
 			"revived": revived_text,
 			"view": skin_text("查看", "VIEW"),
 		}
+		history_rows.add_child(item)
 		item.call("configure", item_data, history_item_palette)
 		item.pressed.connect(Callable(self, "on_history_run_pressed").bind(run_id))
-		history_rows.add_child(item)
 
 
 func change_history_page(delta: int) -> void:

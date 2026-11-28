@@ -4,14 +4,14 @@
 # 代码由 opencode/big-pickle 生成；项目实际开始开发时间：2026-11-27 00:46（本地时间）。
 extends Button
 
-@onready var index_label: Label = $Content/HBox/IndexLabel
-@onready var title_label: Label = $Content/HBox/InfoVBox/TitleHBox/TitleLabel
-@onready var best_badge: PanelContainer = $Content/HBox/InfoVBox/TitleHBox/BestBadge
-@onready var best_badge_label: Label = $Content/HBox/InfoVBox/TitleHBox/BestBadge/BestBadgeLabel
-@onready var revived_badge: PanelContainer = $Content/HBox/InfoVBox/TitleHBox/RevivedBadge
-@onready var revived_badge_label: Label = $Content/HBox/InfoVBox/TitleHBox/RevivedBadge/RevivedBadgeLabel
-@onready var detail_label: Label = $Content/HBox/InfoVBox/DetailLabel
-@onready var view_label: Label = $Content/HBox/ViewLabel
+var index_label: Label = null
+var title_label: Label = null
+var best_badge: PanelContainer = null
+var best_badge_label: Label = null
+var revived_badge: PanelContainer = null
+var revived_badge_label: Label = null
+var detail_label: Label = null
+var view_label: Label = null
 
 var normal_style: StyleBoxFlat = null
 var pressed_style: StyleBoxFlat = null
@@ -21,17 +21,44 @@ var revived_badge_style: StyleBoxFlat = null
 
 
 func configure(data: Dictionary, palette: Dictionary) -> void:
-	index_label.text = String(data.get("index", ""))
-	title_label.text = String(data.get("title", ""))
-	detail_label.text = String(data.get("detail", ""))
+	_resolve_nodes()
+	_set_text(index_label, String(data.get("index", "")))
+	_set_text(title_label, String(data.get("title", "")))
+	_set_text(detail_label, String(data.get("detail", "")))
 	var best_text: String = String(data.get("best", ""))
-	best_badge_label.text = best_text
-	best_badge.visible = not best_text.is_empty()
+	_set_text(best_badge_label, best_text)
+	if best_badge != null:
+		best_badge.visible = not best_text.is_empty()
 	var revived_text: String = String(data.get("revived", ""))
-	revived_badge_label.text = revived_text
-	revived_badge.visible = not revived_text.is_empty()
-	view_label.text = String(data.get("view", ""))
+	_set_text(revived_badge_label, revived_text)
+	if revived_badge != null:
+		revived_badge.visible = not revived_text.is_empty()
+	_set_text(view_label, String(data.get("view", "")))
 	_apply_palette(palette)
+
+
+func _resolve_nodes() -> void:
+	if index_label == null:
+		index_label = get_node_or_null("Content/HBox/IndexLabel") as Label
+	if title_label == null:
+		title_label = get_node_or_null("Content/HBox/InfoVBox/TitleHBox/TitleLabel") as Label
+	if best_badge == null:
+		best_badge = get_node_or_null("Content/HBox/InfoVBox/TitleHBox/BestBadge") as PanelContainer
+	if best_badge_label == null:
+		best_badge_label = get_node_or_null("Content/HBox/InfoVBox/TitleHBox/BestBadge/BestBadgeLabel") as Label
+	if revived_badge == null:
+		revived_badge = get_node_or_null("Content/HBox/InfoVBox/TitleHBox/RevivedBadge") as PanelContainer
+	if revived_badge_label == null:
+		revived_badge_label = get_node_or_null("Content/HBox/InfoVBox/TitleHBox/RevivedBadge/RevivedBadgeLabel") as Label
+	if detail_label == null:
+		detail_label = get_node_or_null("Content/HBox/InfoVBox/DetailLabel") as Label
+	if view_label == null:
+		view_label = get_node_or_null("Content/HBox/ViewLabel") as Label
+
+
+func _set_text(label: Label, value: String) -> void:
+	if label != null:
+		label.text = value
 
 
 func _apply_palette(palette: Dictionary) -> void:
@@ -41,9 +68,9 @@ func _apply_palette(palette: Dictionary) -> void:
 		pressed_style = get_theme_stylebox("pressed") as StyleBoxFlat
 	if hover_style == null:
 		hover_style = get_theme_stylebox("hover") as StyleBoxFlat
-	if best_badge_style == null:
+	if best_badge_style == null and best_badge != null:
 		best_badge_style = best_badge.get_theme_stylebox("panel") as StyleBoxFlat
-	if revived_badge_style == null:
+	if revived_badge_style == null and revived_badge != null:
 		revived_badge_style = revived_badge.get_theme_stylebox("panel") as StyleBoxFlat
 	var bg: Color = palette.get("ui_panel_bg", Color(1.0, 1.0, 0.99, 0.92))
 	var border: Color = palette.get("ui_panel_border", Color(0.82, 0.86, 0.85, 0.75))
@@ -63,9 +90,14 @@ func _apply_palette(palette: Dictionary) -> void:
 		best_badge_style.bg_color = accent
 	if revived_badge_style != null:
 		revived_badge_style.bg_color = caption
-	index_label.add_theme_color_override("font_color", accent)
-	title_label.add_theme_color_override("font_color", text)
-	detail_label.add_theme_color_override("font_color", caption)
-	view_label.add_theme_color_override("font_color", accent)
-	best_badge_label.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 1.0))
-	revived_badge_label.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 1.0))
+	_set_color(index_label, accent)
+	_set_color(title_label, text)
+	_set_color(detail_label, caption)
+	_set_color(view_label, accent)
+	_set_color(best_badge_label, Color(1.0, 1.0, 1.0, 1.0))
+	_set_color(revived_badge_label, Color(1.0, 1.0, 1.0, 1.0))
+
+
+func _set_color(label: Label, color: Color) -> void:
+	if label != null:
+		label.add_theme_color_override("font_color", color)
