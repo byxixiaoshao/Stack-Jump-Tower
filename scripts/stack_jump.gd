@@ -118,7 +118,6 @@ var launcher_fade_visibles: Array[bool] = []
 var launcher_fade_time: float = 0.0
 var launcher_fade_active: bool = false
 var landing_flashes: Array[Dictionary] = []
-var settings_paused_game: bool = false
 
 @onready var ui: CanvasLayer = $UI
 @onready var pause_button: Button = $UI/Header/PauseButton
@@ -164,8 +163,6 @@ func _ready() -> void:
 	ui.connect("tutorial_dismissed", Callable(self, "dismiss_tutorial"))
 	ui.connect("revive_requested", Callable(self, "request_revive"))
 	ui.connect("revive_declined", Callable(self, "decline_revive"))
-	ui.connect("settings_opened", Callable(self, "_on_settings_opened"))
-	ui.connect("settings_closed", Callable(self, "_on_settings_closed"))
 	stack_camera.connect("settle_finished", Callable(self, "_on_settle_finished"))
 
 	block_factory.call("setup")
@@ -500,21 +497,6 @@ func _on_pause_button_pressed() -> void:
 		_toggle_replay_skin(not replay_restore_skin)
 		return
 	toggle_pause()
-
-
-func _on_settings_opened() -> void:
-	settings_paused_game = not paused
-	if settings_paused_game:
-		toggle_pause()
-	ui.call("hide_result_panel")
-
-
-func _on_settings_closed() -> void:
-	if not settings_paused_game:
-		return
-	settings_paused_game = false
-	if paused and not replay_mode and state != State.GAME_OVER and state != State.REVIVE_CHOICE:
-		toggle_pause()
 
 
 func _on_quality_changed(_level: int) -> void:
