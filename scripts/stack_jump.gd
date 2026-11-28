@@ -696,10 +696,12 @@ func get_perfect_window(distance: float) -> float:
 	var distance_pressure: float = get_distance_pressure_for(distance)
 	var distance_factor: float = lerpf(NEAR_WINDOW_BONUS, FAR_WINDOW_PENALTY, distance_pressure)
 	var difficulty_factor: float = lerpf(1.0, DIFFICULTY_WINDOW_TIGHTEN, get_difficulty_pressure())
-	return maxf(
+	var computed_window: float = maxf(
 		PERFECT_FLOOR * difficulty_factor,
 		PERFECT_DISTANCE * clampf(support_size / 2.4, 0.65, 1.0) * distance_factor * difficulty_factor
 	)
+	var absolute_limit: float = maxf(0.0, support_size - FAIL_OVERLAP)
+	return minf(computed_window, absolute_limit)
 
 
 func update_charge_marker() -> void:
@@ -1077,7 +1079,7 @@ func resolve_landing() -> void:
 		perfect_streak += 1
 		gain = mini(perfect_streak + 1, 10)
 		score += gain
-		new_center.y = top_center.y + BLOCK_HEIGHT
+		new_center = Vector3(landing.x, top_center.y + BLOCK_HEIGHT, landing.z)
 		show_feedback(tr("feedback.perfect") % [gain, distance_tag], ACCENT_COLOR)
 	else:
 		perfect_streak = 0
