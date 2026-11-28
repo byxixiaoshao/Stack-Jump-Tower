@@ -2,10 +2,10 @@
 ; Copyright (C) 2026 跳跃堆塔项目作者
 ; 本程序为自由软件：可依据 AGPL-3.0 再分发与修改；详见 LICENSE。
 ; 代码由 opencode/big-pickle 生成；项目实际开始开发时间：2026-11-27 00:46（本地时间）。
-[gd_scene format=3 uid="uid://cstackjumpstart"]
+[gd_scene format=3 uid="uid://b1vamv400w73v"]
 
-[ext_resource type="Texture2D" path="res://assets/icons/icon.svg" id="1_game_icon"]
-[ext_resource type="Texture2D" path="res://assets/icons/BicyStudioLogo.png" id="2_studio_logo"]
+[ext_resource type="Texture2D" path="res://assets/icons/BicyStudioLogo.png" id="1_studio_logo"]
+[ext_resource type="AudioStreamWAV" path="res://assets/audio/sfx/Bicy.wav" id="2_type_sound"]
 [ext_resource type="Script" path="res://scripts/start_animation.gd" id="3_script"]
 
 [node name="StartAnimation" type="Control"]
@@ -25,7 +25,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.078, 0.137, 0.129, 1)
+color = Color(0.047, 0.05, 0.067, 1)
 
 [node name="Center" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -35,21 +35,21 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -260.0
-offset_top = -300.0
+offset_top = -180.0
 offset_right = 260.0
-offset_bottom = 300.0
+offset_bottom = 180.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 alignment = 1
 
-[node name="GameIcon" type="TextureRect" parent="Center"]
+[node name="StudioLogo" type="TextureRect" parent="Center"]
 texture_filter = 6
 layout_mode = 2
-custom_minimum_size = Vector2(220, 220)
+custom_minimum_size = Vector2(256, 128)
 size_flags_horizontal = 4
 mouse_filter = 2
-texture = ExtResource("1_game_icon")
+texture = ExtResource("1_studio_logo")
 expand_mode = 1
 stretch_mode = 5
 
@@ -57,34 +57,10 @@ stretch_mode = 5
 layout_mode = 2
 mouse_filter = 2
 theme_override_font_sizes/font_size = 48
-text = "STACK JUMP"
+text = "Bicy Studio"
 horizontal_alignment = 1
 vertical_alignment = 1
 visible_characters = 0
-
-[node name="StudioBox" type="VBoxContainer" parent="Center"]
-layout_mode = 2
-size_flags_horizontal = 4
-mouse_filter = 2
-theme_override_constants/separation = 8
-alignment = 1
-
-[node name="StudioLogo" type="TextureRect" parent="Center/StudioBox"]
-texture_filter = 6
-layout_mode = 2
-custom_minimum_size = Vector2(180, 72)
-size_flags_horizontal = 4
-mouse_filter = 2
-texture = ExtResource("2_studio_logo")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="StudioLabel" type="Label" parent="Center/StudioBox"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_font_sizes/font_size = 26
-text = "Bicy Studio"
-horizontal_alignment = 1
 
 [node name="GodotLabel" type="Label" parent="."]
 layout_mode = 1
@@ -98,10 +74,14 @@ offset_bottom = -48.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 20
-text = "MADE WITH GODOT"
+theme_override_font_sizes/font_size = 24
+text = "Make With Godot"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="TypeSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2_type_sound")
+volume_db = -6.0
 
 [node name="Fade" type="ColorRect" parent="."]
 layout_mode = 1
