@@ -1,0 +1,58 @@
+# Game Off 2026 Submission — Stack Jump
+
+## Short description
+
+Stack Jump is a small 3D arcade game about timing, overlap, and constant change. Hold to charge, release to launch a block, and cut the block that lands on the tower. Perfect hits keep the full block size and build a score combo.
+
+## Theme: SHIFT
+
+- **Shift mode:** switch between day and night; palette, fog, camera feel, and UI all change.
+- **Shift skin:** 15 block skins can be previewed and applied from the main menu.
+- **Shift perspective:** replay mode supports vertical panning and horizontal orbit around the tower.
+- **Shift position:** every launch, landing, cut, and tower offset changes the next move.
+- **Shift state:** the charge bar is always visible, so the current state stays readable.
+
+## How to play
+
+1. Press `PLAY` on the main menu.
+2. Hold to charge the launcher, then release to fire a block.
+3. The overlap between the falling block and the top of the tower is kept; the rest is cut away.
+4. A perfect landing keeps the full block size and increases the combo multiplier.
+5. A miss offers one free revive. If declined or used, the run ends.
+6. The result screen offers retry, return to the main menu, and replay for the best run.
+
+## Controls
+
+| Context | Controls |
+| --- | --- |
+| Game | Hold to charge, release to launch |
+| Replay | Swipe up/down to pan, swipe left/right to orbit, `Esc` to go back |
+| Main menu | Click buttons for language, skin, music, day/night mode, history, and privacy settings |
+
+## Features
+
+- One-free-revive loop with a visible revive choice panel.
+- Local history, best run, and replay of the best run.
+- Day/night SHIFT mode with distinct palettes and transition effects.
+- 15 procedural toon-style block skins.
+- Simplified Chinese and English localization; game language follows the system locale when possible.
+- No ads, leaderboards, accounts, analytics, or network services.
+
+## AI disclosure
+
+- Code was generated with opencode Big Pickle, model ID `opencode/big-pickle`.
+- Background music was generated with YuE2 6B.
+- Sound effects are procedurally synthesized; no third-party samples or AI music models were used for them.
+- The author reviewed, edited, and assembled the final game.
+
+Development started at **2026-11-27 00:46 local time**. Full disclosure: `AI_DISCLOSURE.md`.
+
+## Licenses
+
+- Source code, shaders, scenes, and configuration: **AGPL-3.0-only** (`LICENSE`).
+- Game assets: **CC BY-NC-SA 4.0** (`LICENSE-ASSETS.txt`, `assets/ASSET_LICENSE.md`).
+- Godot Engine 4.7 is MIT-licensed and is not included in this repository.
+
+## Repository
+
+https://github.com/byxixiaoshao/Stack-Jump-Tower

@@ -10,6 +10,14 @@
 
 > AI 披露：代码由 opencode 的 **Big Pickle** 模型生成；BGM 使用 **YuE2 6B** 模型生成；SFX 为程序化合成音效，非第三方采样，适用 CC BY-NC-SA 4.0。详见 [AI_DISCLOSURE.md](AI_DISCLOSURE.md)。
 
+## English Summary
+
+Stack Jump is a 3D arcade game about timing, overlap, and constant change. Hold to charge, release to launch a block, and keep only the part that overlaps the tower. Perfect hits keep the full block size and build a score combo.
+
+The Game Off 2026 theme **SHIFT** appears in the day/night mode, 15 switchable skins, orbitable replay view, shifting launch positions, and always-readable state changes. The game includes one free revive, local history, best-run replay, and Chinese/English localization.
+
+English jam submission copy, controls, AI disclosure, and licenses are in [JAM_SUBMISSION.md](JAM_SUBMISSION.md).
+
 ## 主题解读：SHIFT
 
 - **Shift mode**：日间 / 暗夜模式切换，视角、配色、雾色和 UI 一起变化。

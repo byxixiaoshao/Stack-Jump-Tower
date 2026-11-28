@@ -24,3 +24,10 @@
 - 后续如新增 AI 生成素材或第三方素材，将在本文件和 `CREDITS.md` 补充具体来源、工具与用途。
 
 AI 仅作为辅助工具使用，项目最终内容、取舍与提交由作者负责。
+
+## English Summary
+
+- Code was generated with opencode Big Pickle, model ID `opencode/big-pickle`, including GDScript, shaders, scene/UI layout, static checks, and documentation.
+- Background music (`assets/audio/bgm.ogg`) was generated with YuE2 6B.
+- Sound effects in `assets/audio/sfx/` are procedurally synthesized; no third-party samples or AI music models were used for them.
+- Godot Engine 4.7 and its bundled GDScript / Godot Shader Language toolchain are not AI-generated content.
