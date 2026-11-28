@@ -32,7 +32,7 @@ Stack Jump is a small 3D arcade game about timing, overlap, and constant change.
 ## Features
 
 - One-free-revive loop with a visible revive choice panel.
-- Local history, best run, and replay of the best run.
+- Local history with deletable recent runs (32 max), three side-by-side pinned slots for best rating, most blocks and best score, plus replay of any kept run.
 - Day/night SHIFT mode with distinct palettes and transition effects.
 - 15 procedural toon-style block skins.
 - Simplified Chinese and English localization; game language follows the system locale when possible.
