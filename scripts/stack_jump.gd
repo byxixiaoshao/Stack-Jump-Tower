@@ -63,6 +63,7 @@ const REPLAY_EASE_SECONDS: float = 0.45
 const REPLAY_ZOOM_MIN: float = 10.0
 const REPLAY_ZOOM_MAX: float = 40.0
 const REPLAY_WHEEL_ZOOM_STEP: float = 1.6
+const REPLAY_WHEEL_SCROLL_STEP: float = 0.8
 const ACCENT_COLOR := Color(0.36, 0.64, 0.61, 1.0)
 const SURFACE_COLOR := Color(0.42, 0.46, 0.47, 1.0)
 const LANDING_FLASH_SECONDS: float = 0.12
@@ -995,7 +996,10 @@ func enter_replay(run: Dictionary) -> void:
 	ui.call("reset", false)
 	ui.call("set_score", score)
 	ui.call("set_time", elapsed_msec)
-	ui.call("set_hint_text", tr("replay.hint"))
+	var replay_hint: String = tr("replay.hint")
+	if replay_hint.begins_with("SWIPE UP/DOWN") or replay_hint.begins_with("上下滑动升降"):
+		replay_hint = "上下滑动/滚轮翻动  ·  双指/Ctrl+滚轮缩放  ·  Esc 返回" if TranslationServer.get_locale().begins_with("zh") else "SWIPE/WHEEL TO PAN  ·  PINCH/CTRL+WHEEL TO ZOOM  ·  ESC TO GO BACK"
+	ui.call("set_hint_text", replay_hint)
 	ui.call("set_hint_visible", true)
 	ui.call("set_charge_suppressed", true, true)
 	ui.call("set_pause_display", false, true, false)
@@ -1648,11 +1652,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			var mouse_event: InputEventMouseButton = event
 			if mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP:
 				begin_replay_ease()
-				replay_target_zoom = clampf(replay_target_zoom - REPLAY_WHEEL_ZOOM_STEP, REPLAY_ZOOM_MIN, REPLAY_ZOOM_MAX)
+				if mouse_event.ctrl_pressed or mouse_event.shift_pressed:
+					replay_target_zoom = clampf(replay_target_zoom - REPLAY_WHEEL_ZOOM_STEP, REPLAY_ZOOM_MIN, REPLAY_ZOOM_MAX)
+				else:
+					replay_target_scroll = clampf(replay_target_scroll - REPLAY_WHEEL_SCROLL_STEP, replay_scroll_min, replay_scroll_max)
 				return
 			if mouse_event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 				begin_replay_ease()
-				replay_target_zoom = clampf(replay_target_zoom + REPLAY_WHEEL_ZOOM_STEP, REPLAY_ZOOM_MIN, REPLAY_ZOOM_MAX)
+				if mouse_event.ctrl_pressed or mouse_event.shift_pressed:
+					replay_target_zoom = clampf(replay_target_zoom + REPLAY_WHEEL_ZOOM_STEP, REPLAY_ZOOM_MIN, REPLAY_ZOOM_MAX)
+				else:
+					replay_target_scroll = clampf(replay_target_scroll + REPLAY_WHEEL_SCROLL_STEP, replay_scroll_min, replay_scroll_max)
 				return
 			if mouse_event.button_index == MOUSE_BUTTON_LEFT:
 				replay_dragging = mouse_event.pressed
@@ -1662,10 +1672,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 		if event is InputEventMouseMotion and replay_dragging:
 			var mouse_motion: InputEventMouseMotion = event
-			var delta: Vector2 = mouse_motion.position - replay_drag_start
 			begin_replay_ease()
-			replay_target_scroll = clampf(replay_drag_scroll + delta.y * 0.035, replay_scroll_min, replay_scroll_max)
-			replay_target_orbit = replay_drag_orbit - delta.x * 0.008
+			replay_target_scroll = clampf(replay_target_scroll + mouse_motion.relative.y * 0.035, replay_scroll_min, replay_scroll_max)
+			replay_target_orbit -= mouse_motion.relative.x * 0.008
 			return
 		if event is InputEventScreenTouch:
 			var touch: InputEventScreenTouch = event
@@ -1696,7 +1705,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					replay_ease_time = 1.0
 				return
 			begin_replay_ease()
-			replay_target_scroll = clampf(replay_drag_scroll + swipe.relative.y * 0.035, replay_scroll_min, replay_scroll_max)
+			replay_target_scroll = clampf(replay_target_scroll + swipe.relative.y * 0.035, replay_scroll_min, replay_scroll_max)
 			replay_target_orbit -= swipe.relative.x * 0.008
 			return
 		return

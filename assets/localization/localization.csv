@@ -41,7 +41,7 @@ career.best_rating,"最佳综合 %d","BEST RATING %d"
 career.best_blocks,"最多块数 %d","BEST BLOCKS %d"
 career.best_prefix,"最长完美前缀 %d","BEST PERFECT PREFIX %d"
 career.best_focus,"最长专注连击 %d","BEST FOCUS STREAK %d"
-replay.hint,"上下滑动升降  ·  左右滑动旋转  ·  Esc 返回","SWIPE UP/DOWN TO PAN  ·  SWIPE LEFT/RIGHT TO ORBIT  ·  ESC TO GO BACK"
+replay.hint,"上下滑动/滚轮翻动  ·  双指/Ctrl+滚轮缩放  ·  Esc 返回","SWIPE/WHEEL TO PAN  ·  PINCH/CTRL+WHEEL TO ZOOM  ·  ESC TO GO BACK"
 replay.skin_current,当前皮肤,CURRENT SKIN
 replay.skin_original,当局皮肤,ORIGINAL SKIN
 ui.time,时间,TIME
