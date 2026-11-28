@@ -702,10 +702,14 @@ func get_perfect_window(distance: float) -> float:
 	)
 
 
+func get_charge_tolerance_half_window(distance: float) -> float:
+	return maxf(get_perfect_window(distance) / maxf(MAX_JUMP - MIN_JUMP, 0.001), 0.006)
+
+
 func update_charge_marker() -> void:
 	var target_distance: float = get_launch_distance()
 	var required_charge: float = get_required_charge(target_distance)
-	var half_window: float = maxf(get_perfect_window(target_distance) / maxf(MAX_JUMP - MIN_JUMP, 0.001), 0.006)
+	var half_window: float = get_charge_tolerance_half_window(target_distance)
 	ui.call("set_charge_marker", required_charge, half_window)
 
 
@@ -1032,6 +1036,12 @@ func launch_block() -> void:
 	var power: float = clampf(charge, 0.0, 1.0)
 	charge = 0.0
 	charge_source = ""
+
+	var target_distance: float = get_launch_distance()
+	var required_charge: float = get_required_charge(target_distance)
+	var charge_window: float = get_charge_tolerance_half_window(target_distance)
+	if absf(power - required_charge) <= charge_window:
+		power = required_charge
 
 	flight_start = launcher_block.global_position
 	var axis := get_platform_axis(active_platform_index)
