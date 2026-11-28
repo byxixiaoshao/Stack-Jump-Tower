@@ -14,7 +14,7 @@
 
 Stack Jump is a 3D arcade game about timing, overlap, and constant change. Hold to charge, release to launch a block, and keep only the part that overlaps the tower. Perfect hits keep the full block size and build a score combo.
 
-The Game Off 2026 theme **SHIFT** appears in the day/night mode, 15 switchable skins, orbitable replay view, shifting launch positions, and always-readable state changes. The game includes one free revive, local history, best-run replay, and Chinese/English localization.
+The Game Off 2026 theme **SHIFT** appears in the day/night mode, 15 switchable skins, orbitable replay view, shifting launch positions, and always-readable state changes. The game includes one free revive, local history, best-run replay, Chinese/English localization, a unified settings panel, and three graphics quality levels for mobile performance.
 
 English jam submission copy, controls, AI disclosure, and licenses are in [JAM_SUBMISSION.md](JAM_SUBMISSION.md).
 
@@ -29,10 +29,12 @@ English jam submission copy, controls, AI disclosure, and licenses are in [JAM_S
 ## 玩法
 
 - 主菜单点击 `PLAY` 开始。
+- 主菜单或游戏内点击 `SETTINGS` 可切换语言、音乐、昼夜模式和画质，并查看隐私政策。
 - 长按屏幕蓄力，松手发射方块。
 - 方块落到平台后，重叠部分会被裁切。
 - 完美命中保持完整尺寸并获得连击加分。
-- 顶部 `PAUSE` 可暂停、重试或返回主菜单。
+- 顶部 `SETTINGS` 可打开设置；`PAUSE` 可暂停、重试或返回主菜单。
+- 画质分为低 / 中 / 高：低档关闭全屏雾和动态模糊并降低分辨率；中档降低预览刷新、纹理细节和背景塔数量。
 - 主菜单 `SKIN` 可选择皮肤：单击是预览，按 `APPLY` 才真正应用。
 - 主菜单 `HISTORY` 可查看历史成绩和最佳回放。
 
@@ -42,7 +44,7 @@ English jam submission copy, controls, AI disclosure, and licenses are in [JAM_S
 | --- | --- |
 | 游戏中 | 长按蓄力，松手发射 |
 | 回放中 | 上下滑动平移，左右滑动旋转，`Esc` 返回 |
-| 主菜单 | 点击按钮切换语言、皮肤、音乐、昼夜模式、隐私设置 |
+| 主菜单 / 游戏中 | 点击 `SETTINGS` 切换语言、音乐、昼夜模式、画质并查看隐私政策 |
 
 ## 技术信息
 
