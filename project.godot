@@ -37,7 +37,7 @@ window/handheld/orientation=1
 [internationalization]
 
 locale/translations=PackedStringArray("res://assets/localization/localization.zh_CN.translation", "res://assets/localization/localization.en.translation")
-locale/fallback="zh_CN"
+locale/fallback="en"
 
 [physics]
 
