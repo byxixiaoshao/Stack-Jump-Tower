@@ -558,6 +558,21 @@ func _setup_preview_viewports() -> void:
 	_apply_preview_quality()
 
 
+func _replace_preview_part(viewport: SubViewport, factory: StackBlockFactory, part_name: String, color: Color, size: Vector3, instance_name: String) -> void:
+	var previous := viewport.get_node_or_null(instance_name)
+	if previous != null:
+		viewport.remove_child(previous)
+		previous.free()
+	var root: Node3D = factory.call("instantiate_part", part_name, color, size, Vector3.ZERO)
+	root.name = instance_name
+	var body := root.get_node_or_null("Body") as MeshInstance3D
+	if body != null:
+		var outline := factory.call("make_outline_material") as StandardMaterial3D
+		outline.stencil_color = Color.BLACK
+		body.material_overlay = outline
+	viewport.add_child(root)
+
+
 func update_skin_preview() -> void:
 	var manager := get_node_or_null("/root/SkinManager")
 	if manager == null:
@@ -572,17 +587,12 @@ func update_skin_preview() -> void:
 	var base_color: Color = palette[0] if palette.size() > 0 else Color(0.9, 0.9, 0.88)
 	var block_color: Color = palette[1] if palette.size() > 1 else base_color
 	var tower_color: Color = palette[2] if palette.size() > 2 else base_color
-	preview_base_mesh.material_override = factory.make_base_material(base_color, Vector3(2.0, 1.1, 2.0))
-	preview_block_mesh.material_override = factory.make_block_material(block_color, Vector3(2.0, 2.0, 2.0))
-	preview_tower_mesh.material_override = factory.make_tower_material(tower_color, Vector3(2.0, 4.0, 2.0))
-	var base_outline := factory.make_outline_material()
-	var block_outline := factory.make_outline_material()
-	var tower_outline := factory.make_outline_material()
-	for outline in [base_outline, block_outline, tower_outline]:
-		outline.stencil_color = Color.BLACK
-	preview_base_mesh.material_overlay = base_outline
-	preview_block_mesh.material_overlay = block_outline
-	preview_tower_mesh.material_overlay = tower_outline
+	preview_base_mesh.visible = false
+	preview_block_mesh.visible = false
+	preview_tower_mesh.visible = false
+	_replace_preview_part(preview_base_viewport, factory, "base", base_color, Vector3(2.0, 1.1, 2.0), "SkinPreviewBase")
+	_replace_preview_part(preview_block_viewport, factory, "block", block_color, Vector3(2.0, 2.0, 2.0), "SkinPreviewBlock")
+	_replace_preview_part(preview_tower_viewport, factory, "tower_block", tower_color, Vector3(2.0, 4.0, 2.0), "SkinPreviewTower")
 
 
 func _on_skin_changed(skin_id: String) -> void:

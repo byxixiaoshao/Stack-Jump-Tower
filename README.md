@@ -62,7 +62,7 @@ English jam submission copy, controls, AI disclosure, and licenses are in [JAM_S
 ## 目录结构
 
 - `scripts/`：游戏逻辑、UI、皮肤管理、历史记录、回放、背景塔等。
-- `scenes/`：主菜单、游戏场景和可复用的历史成绩卡片。
+- `scenes/`：主菜单、游戏场景、可复用的历史成绩卡片，以及 `skins/<皮肤ID>/` 下的 `base.tscn`、`block.tscn`、`tower_block.tscn` 皮肤资源。
 - `assets/shaders/`：皮肤、雾、背景、落地闪光、碎块淡出着色器。
 - `assets/audio/`：BGM 与程序化合成 SFX 资源。
 - `assets/localization/`：本地化 CSV 与翻译资源。

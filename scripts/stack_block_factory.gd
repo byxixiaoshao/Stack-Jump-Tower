@@ -6,6 +6,8 @@ class_name StackBlockFactory
 extends Node3D
 
 const FALLBACK_SHADER_PATH := "res://assets/shaders/skins/blank.gdshader"
+const FALLBACK_SKIN_DIR := "_blank"
+const PART_KINDS: Array[String] = ["base", "block", "tower_block"]
 
 @export var follow_skin_manager: bool = true
 @export_range(0.5, 20.0, 0.1) var pattern_scale: float = 6.0
@@ -21,9 +23,9 @@ const FALLBACK_SHADER_PATH := "res://assets/shaders/skins/blank.gdshader"
 @export var accent_color: Color = Color(0.16, 0.19, 0.2, 1)
 var shader_detail_multiplier: float = 1.0
 
-var active_shader: Shader
-var active_shader_path: String = FALLBACK_SHADER_PATH
+var active_skin: Dictionary = {}
 var active_skin_id: String = ""
+var part_scenes: Dictionary = {}
 var ior: float = 1.0
 var refraction_strength: float = 0.0
 var outline_reference: int = 1
@@ -49,9 +51,8 @@ func apply_skin_id(skin_id: String) -> void:
 func apply_skin(skin: Dictionary) -> void:
 	if skin.is_empty():
 		return
+	active_skin = skin.duplicate(true)
 	active_skin_id = String(skin.get("id", ""))
-	active_shader_path = String(skin.get("shader_path", FALLBACK_SHADER_PATH))
-	active_shader = _load_shader(active_shader_path)
 	skin_opacity = float(skin.get("opacity", 1.0))
 	ior = float(skin.get("ior", 1.0))
 	refraction_strength = float(skin.get("refraction_strength", 0.0))
@@ -63,15 +64,22 @@ func apply_skin(skin: Dictionary) -> void:
 	base_tint = skin.get("base_tint", base_tint)
 	pattern_color = skin.get("pattern_color", pattern_color)
 	accent_color = skin.get("accent_color", accent_color)
+	part_scenes.clear()
+	var manager := get_node_or_null("/root/SkinManager")
+	for part_name in PART_KINDS:
+		var packed: PackedScene = null
+		if manager != null:
+			packed = manager.call("load_skin_scene", active_skin_id, part_name) as PackedScene
+		if packed == null:
+			packed = ResourceLoader.load(_scene_path_for(active_skin_id, part_name)) as PackedScene
+		if packed == null:
+			packed = ResourceLoader.load(_scene_path_for("", part_name)) as PackedScene
+		part_scenes[part_name] = packed
 
 
-func _load_shader(path: String) -> Shader:
-	var shader := load(path) as Shader
-	if shader != null:
-		return shader
-	if path != FALLBACK_SHADER_PATH:
-		shader = load(FALLBACK_SHADER_PATH) as Shader
-	return shader
+func _scene_path_for(skin_id: String, part_name: String) -> String:
+	var dir := FALLBACK_SKIN_DIR if skin_id.is_empty() else skin_id
+	return "res://scenes/skins/" + dir + "/" + part_name + ".tscn"
 
 
 func setup() -> void:
@@ -105,22 +113,82 @@ func make_block_material(color: Color, size: Vector3) -> ShaderMaterial:
 
 
 func make_tower_material(color: Color, size: Vector3) -> ShaderMaterial:
-	return make_material(color, size, "tower")
+	return make_material(color, size, "tower_block")
 
 
-func make_material(color: Color, size: Vector3, kind: String = "block") -> ShaderMaterial:
-	var shader := active_shader
-	if shader == null:
-		shader = _load_shader(active_shader_path)
-	var uses_refraction_uniforms := active_skin_id == "mint" and shader != null and shader.resource_path == "res://assets/shaders/skins/mint.gdshader"
-	var tower := kind == "tower"
-	var base := kind == "base"
-	var tint_scale := 0.72 if base else (0.88 if tower else 1.10)
-	var pattern_scale_value := 0.32 if base else (1.0 if tower else 0.68)
-	var gloss_scale := 0.55 if base else (1.0 if tower else 0.82)
-	var pattern_tint_scale := 0.78 if base else (1.0 if tower else 1.08)
+func _part_kind(kind: String) -> String:
+	if kind == "base":
+		return "base"
+	if kind == "tower" or kind == "tower_block":
+		return "tower_block"
+	return "block"
+
+
+func _tint_for(part_name: String) -> float:
+	if part_name == "base":
+		return 0.72
+	if part_name == "tower_block":
+		return 0.88
+	return 1.10
+
+
+func _pattern_tint_for(part_name: String) -> float:
+	if part_name == "base":
+		return 0.78
+	if part_name == "tower_block":
+		return 1.0
+	return 1.08
+
+
+func load_part_scene(part_name: String) -> PackedScene:
+	var cached: Variant = part_scenes.get(part_name, null)
+	if cached is PackedScene:
+		return cached
+	var packed := ResourceLoader.load(_scene_path_for(active_skin_id, part_name)) as PackedScene
+	if packed == null:
+		packed = ResourceLoader.load(_scene_path_for("", part_name)) as PackedScene
+	part_scenes[part_name] = packed
+	return packed
+
+
+func _collect_meshes(node: Node, result: Array[MeshInstance3D]) -> void:
+	var mesh := node as MeshInstance3D
+	if mesh != null:
+		result.append(mesh)
+	for child in node.get_children():
+		_collect_meshes(child, result)
+
+
+func _scene_material(part_name: String) -> ShaderMaterial:
+	var packed := load_part_scene(part_name)
+	if packed == null:
+		return _fallback_material()
+	var root := packed.instantiate()
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(root, meshes)
+	var source: ShaderMaterial = _fallback_material()
+	for mesh in meshes:
+		var mat := mesh.material_override as ShaderMaterial
+		if mat != null:
+			source = mat
+			break
+	root.free()
+	return source
+
+
+func _fallback_material() -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
-	mat.shader = shader
+	mat.shader = load(FALLBACK_SHADER_PATH) as Shader
+	return mat
+
+
+func _configure_material(mat: ShaderMaterial, color: Color, size: Vector3, part_name: String, tower_offset: Vector3) -> void:
+	var tower := part_name == "tower_block"
+	var tint_scale := _tint_for(part_name)
+	var pattern_tint_scale := _pattern_tint_for(part_name)
+	var baked_strength := float(mat.get_shader_parameter("pattern_strength"))
+	var baked_detail := float(mat.get_shader_parameter("pattern_detail"))
+	var baked_gloss := float(mat.get_shader_parameter("surface_gloss"))
 	var tinted := Color(
 		clampf(color.r * base_tint.r * tint_scale, 0.0, 1.0),
 		clampf(color.g * base_tint.g * tint_scale, 0.0, 1.0),
@@ -138,16 +206,51 @@ func make_material(color: Color, size: Vector3, kind: String = "block") -> Shade
 	mat.set_shader_parameter("accent_color", accent_color)
 	mat.set_shader_parameter("detail_color", variant_pattern)
 	mat.set_shader_parameter("pattern_scale", pattern_scale)
-	mat.set_shader_parameter("pattern_strength", pattern_strength * pattern_scale_value * shader_detail_multiplier)
+	mat.set_shader_parameter("pattern_strength", clampf(baked_strength * shader_detail_multiplier, 0.0, 1.0))
 	mat.set_shader_parameter("pattern_rotation", pattern_rotation)
-	mat.set_shader_parameter("pattern_detail", maxf(pattern_detail * shader_detail_multiplier, 0.5))
-	mat.set_shader_parameter("surface_gloss", clampf(surface_gloss * gloss_scale, 0.0, 1.0))
+	mat.set_shader_parameter("pattern_detail", maxf(baked_detail * shader_detail_multiplier, 0.5))
+	mat.set_shader_parameter("surface_gloss", clampf(baked_gloss, 0.0, 1.0))
 	mat.set_shader_parameter("pattern_offset", pattern_offset)
 	mat.set_shader_parameter("block_size", size)
 	mat.set_shader_parameter("tower_mode", 1.0 if tower else 0.0)
-	mat.set_shader_parameter("tower_offset", Vector3.ZERO)
+	mat.set_shader_parameter("tower_offset", tower_offset)
+	var uses_refraction_uniforms := active_skin_id == "mint" and mat.shader != null and mat.shader.resource_path == "res://assets/shaders/skins/mint.gdshader"
 	if uses_refraction_uniforms:
 		mat.set_shader_parameter("skin_alpha", skin_opacity)
 		mat.set_shader_parameter("ior", ior)
 		mat.set_shader_parameter("refraction_strength", refraction_strength)
+
+
+func make_material(color: Color, size: Vector3, kind: String = "block") -> ShaderMaterial:
+	var part_name := _part_kind(kind)
+	var source := _scene_material(part_name)
+	var mat := source.duplicate(true) as ShaderMaterial
+	if mat == null:
+		mat = _fallback_material()
+	_configure_material(mat, color, size, part_name, Vector3.ZERO)
 	return mat
+
+
+func instantiate_part(part_name: String, color: Color, size: Vector3, tower_offset: Vector3 = Vector3.ZERO) -> Node3D:
+	var packed := load_part_scene(part_name)
+	var root: Node3D = null
+	if packed != null:
+		root = packed.instantiate() as Node3D
+	if root == null:
+		root = Node3D.new()
+	root.scale = size * 0.97
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(root, meshes)
+	for mesh in meshes:
+		var source := mesh.material_override as ShaderMaterial
+		if source == null:
+			continue
+		var mat := source.duplicate(true) as ShaderMaterial
+		if mat == null:
+			continue
+		_configure_material(mat, color, size, part_name, tower_offset)
+		mesh.material_override = mat
+	root.set_meta("block_size", size)
+	root.set_meta("block_color", color)
+	root.set_meta("block_index", -1)
+	return root

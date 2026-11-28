@@ -36,7 +36,7 @@ The charge bar shows a narrow bright perfect band and a wider faint segmented re
 - One-free-revive loop with a visible revive choice panel.
 - Local history with deletable recent runs (32 max), three side-by-side pinned slots for best rating, most blocks and best score, replay of any kept run, and a career tab with accumulated runs, score, blocks, time, and best achievements.
 - Day/night SHIFT mode with distinct palettes and transition effects.
-- 15 procedural toon-style block skins.
+- 15 scene-based toon-style block skins, with editable base, block, and tower-block scenes for future 3D models.
 - Simplified Chinese and English localization; game language follows the system locale when possible.
 - Main-menu settings panel with low / medium / high graphics quality for mobile performance.
 - An unbounded run rating starting from 0.01: logarithmic score scaled by run length, endurance, and points-per-block efficiency; old records are recalculated with the current formula on load.

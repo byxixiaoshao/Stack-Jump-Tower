@@ -12,6 +12,8 @@ const CONFIG_SECTION := "skin"
 const CONFIG_KEY := "current_id"
 const CONFIG_VERSION_KEY := "version"
 const CONFIG_VERSION := 2
+const SKIN_SCENE_ROOT := "res://scenes/skins/"
+const BLANK_SKIN_DIR := "_blank"
 const SCENE_MODE_SECTION := "scene"
 const SCENE_MODE_KEY := "mode"
 const NIGHT_BACKGROUND_COLOR := Color(0.055, 0.075, 0.105, 1.0)
@@ -426,6 +428,21 @@ func get_skin(skin_id: String) -> Dictionary:
 		if String(skin.get("id", "")) == skin_id:
 			return skin
 	return {}
+
+
+func get_skin_scene_dir(skin_id: String) -> String:
+	return BLANK_SKIN_DIR if skin_id.is_empty() else skin_id
+
+
+func get_skin_scene_path(skin_id: String, part_name: String) -> String:
+	return SKIN_SCENE_ROOT + get_skin_scene_dir(skin_id) + "/" + part_name + ".tscn"
+
+
+func load_skin_scene(skin_id: String, part_name: String) -> PackedScene:
+	var packed := ResourceLoader.load(get_skin_scene_path(skin_id, part_name)) as PackedScene
+	if packed == null and not skin_id.is_empty():
+		packed = ResourceLoader.load(get_skin_scene_path("", part_name)) as PackedScene
+	return packed
 
 
 func get_skin_id() -> String:

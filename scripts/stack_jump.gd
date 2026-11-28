@@ -577,19 +577,11 @@ func add_stencil_outline(mesh: MeshInstance3D) -> void:
 
 
 func make_box(size: Vector3, color: Color, kind: String = "tower") -> Node3D:
-	var root := Node3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3.ONE
-
-	var body := MeshInstance3D.new()
-	body.mesh = mesh
-	body.material_override = tower_material(color, size) if kind == "tower" else block_material(color, size)
-	add_stencil_outline(body)
-	body.scale = size * 0.97
-	root.add_child(body)
-	root.set_meta("block_size", size)
-	root.set_meta("block_color", color)
-	root.set_meta("block_index", -1)
+	var part_name := "tower_block" if kind == "tower" else "block"
+	var root: Node3D = block_factory.call("instantiate_part", part_name, color, size, Vector3.ZERO)
+	var body := root.get_node_or_null("Body") as MeshInstance3D
+	if body != null:
+		add_stencil_outline(body)
 	return root
 
 
