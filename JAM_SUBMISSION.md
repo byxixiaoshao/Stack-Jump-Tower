@@ -27,7 +27,7 @@ Stack Jump is a small 3D arcade game about timing, overlap, and constant change.
 | --- | --- |
 | Game | Hold to charge, release to launch |
 | Replay | Swipe up/down to pan, swipe left/right to orbit, `Esc` to go back |
-| Main menu / Game | Open `SETTINGS` for language, music, day/night mode, graphics quality, and privacy policy; the main menu also has skin and history buttons |
+| Main menu | Open `SETTINGS` for language, music, day/night mode, graphics quality, and privacy policy; the main menu also has skin and history buttons |
 
 ## Features
 
@@ -36,7 +36,7 @@ Stack Jump is a small 3D arcade game about timing, overlap, and constant change.
 - Day/night SHIFT mode with distinct palettes and transition effects.
 - 15 procedural toon-style block skins.
 - Simplified Chinese and English localization; game language follows the system locale when possible.
-- Unified settings panel in both the main menu and gameplay, with low / medium / high graphics quality for mobile performance.
+- Main-menu settings panel with low / medium / high graphics quality for mobile performance.
 - No ads, leaderboards, accounts, analytics, or network services.
 
 ## AI disclosure
