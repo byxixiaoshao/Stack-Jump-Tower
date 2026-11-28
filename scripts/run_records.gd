@@ -8,13 +8,14 @@ signal data_changed(data: Dictionary)
 signal run_finished(run: Dictionary)
 
 const RECORD_FILE := "user://run_records.json"
-const VERSION: int = 3
+const VERSION: int = 4
 const MAX_RUNS: int = 20
 const MAX_BLOCKS: int = 80
 const SCORE_RECOVERY_FACTOR: float = 100.0
 const RATING_BLOCK_REFERENCE: float = 25.0
 const RATING_TIME_REFERENCE: float = 60.0
-const RATING_SCALE: float = 100.0
+const RATING_SCALE: float = 2.1
+const RATING_MIN: float = 0.01
 
 var data: Dictionary = {}
 var current_run: Dictionary = {}
@@ -81,7 +82,7 @@ func calculate_rating(score: int, blocks_count: int, duration_ms: int) -> int:
 		0.80,
 		1.25
 	)
-	return int(round(RATING_SCALE * score_pressure * score_pressure * block_factor * time_factor))
+	return int(round(maxf(RATING_MIN, RATING_SCALE * score_pressure * score_pressure * block_factor * time_factor)))
 
 
 func recover_score_value(value: Variant) -> int:
@@ -120,6 +121,13 @@ func migrate_run(run: Dictionary) -> bool:
 		var recovered_score: int = recover_score_value(score_value)
 		if recovered_score != int(score_value):
 			run["score"] = recovered_score
+		var recalculated_rating: int = calculate_rating(
+			recovered_score,
+			int(run.get("blocks_count", 0)),
+			int(run.get("duration_ms", 0))
+		)
+		if int(run.get("rating", 0)) != recalculated_rating:
+			run["rating"] = recalculated_rating
 		var blocks_value: Variant = run.get("blocks", [])
 		if blocks_value is Array:
 			for entry in blocks_value:
