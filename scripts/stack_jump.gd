@@ -407,8 +407,8 @@ func platform_states() -> Array:
 func collect_final_blocks() -> Array:
 	var states: Array = []
 	if not all_block_states.is_empty():
-		for state in all_block_states:
-			states.append(state.duplicate(true))
+		for block_state in all_block_states:
+			states.append(block_state.duplicate(true))
 		return states
 	for i in range(blocks.size()):
 		var block: Node3D = blocks[i]

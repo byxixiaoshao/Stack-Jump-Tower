@@ -48,7 +48,7 @@ func _warmup_shader() -> void:
 		warm.queue_free()
 
 
-func make_material(color: Color, size: Vector3) -> Material:
+func make_material(color: Color, _size: Vector3) -> Material:
 	if DEBRIS_FADE_SHADER != null:
 		return _make_shader_material(color)
 	var mat := StandardMaterial3D.new()
