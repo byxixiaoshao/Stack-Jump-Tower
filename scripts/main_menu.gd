@@ -623,7 +623,7 @@ func render_special_slots() -> void:
 					value_text = "%d" % count
 				else:
 					value_text = "%d" % score
-				detail_text = tr_key("history.item_detail") % [format_duration(int(entry.get("duration_ms", 0))), count, rating]
+				detail_text = "%s  ·  %d %s" % [format_duration(int(entry.get("duration_ms", 0))), count, skin_text("块", "BLOCKS")]
 		var slot: Button = HISTORY_SPECIAL_SLOT_SCENE.instantiate() as Button
 		var slot_data: Dictionary = {
 			"title": String(titles.get(slot_id, "")),
