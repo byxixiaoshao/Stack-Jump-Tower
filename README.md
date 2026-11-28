@@ -8,7 +8,7 @@
 
 > 许可：源码（GDScript、着色器、场景与配置）采用 **AGPL-3.0-only**；游戏素材采用 **CC BY-NC-SA 4.0**（非商业）。详见 [LICENSE](LICENSE)、[LICENSE-ASSETS.txt](LICENSE-ASSETS.txt) 与 [assets/ASSET_LICENSE.md](assets/ASSET_LICENSE.md)。
 
-> AI 披露：代码由 opencode 的 **Big Pickle** 模型生成；BGM 使用 **YuE2 6B** 模型生成；SFX 来源待确认。详见 [AI_DISCLOSURE.md](AI_DISCLOSURE.md)。
+> AI 披露：代码由 opencode 的 **Big Pickle** 模型生成；BGM 使用 **YuE2 6B** 模型生成；SFX 为程序化合成音效，非第三方采样，适用 CC BY-NC-SA 4.0。详见 [AI_DISCLOSURE.md](AI_DISCLOSURE.md)。
 
 ## 主题解读：SHIFT
 
@@ -49,7 +49,7 @@
 - `scripts/`：游戏逻辑、UI、皮肤管理、历史记录、回放、背景塔等。
 - `scenes/`：主菜单与游戏场景。
 - `assets/shaders/`：皮肤、雾、背景、落地闪光、碎块淡出着色器。
-- `assets/audio/`：背景音乐与 SFX 资源。
+- `assets/audio/`：BGM 与程序化合成 SFX 资源。
 - `assets/localization/`：本地化 CSV 与翻译资源。
 - `assets/icons/`：应用图标。
 - `DEVELOPMENT.md`：开发内容与时间线说明。

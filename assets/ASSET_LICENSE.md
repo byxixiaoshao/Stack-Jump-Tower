@@ -19,7 +19,7 @@ SPDX-License-Identifier: CC-BY-NC-SA-4.0
 包括但不限于：
 
 - `assets/audio/bgm.ogg`：由 YuE2 6B 模型生成的 AI 音频；
-- `assets/audio/sfx/*.ogg` 与 `assets/audio/sfx/wav/*.wav`：音效资源，来源待确认；
+- `assets/audio/sfx/*.ogg` 与 `assets/audio/sfx/wav/*.wav`：程序化合成音效，适用 CC BY-NC-SA 4.0；
 - `assets/icons/icon.svg`：应用图标；
 - `assets/shaders/*.gdshader` 与 `assets/shaders/skins/*.gdshader`：着色器源码按 AGPL-3.0-only 处理，不作为 CC 素材；
 - `assets/localization/localization.csv` 及对应 `.translation` 文件：本地化文本与翻译资源；
@@ -27,4 +27,4 @@ SPDX-License-Identifier: CC-BY-NC-SA-4.0
 
 ## 音效来源
 
-音效资源已加入项目，具体来源待确认。确认后将在此文件、`CREDITS.md` 与 `AI_DISCLOSURE.md` 补充模型、作者或第三方来源；当前按 CC BY-NC-SA 4.0 管理。
+`assets/audio/sfx/` 下 11 个音效均为程序化合成音效，未使用第三方音效素材或 AI 音乐模型；目录内包含 `.wav` 源文件与 `.ogg` 游戏内版本。全部文件适用 CC BY-NC-SA 4.0，与本项目其他游戏素材一致。

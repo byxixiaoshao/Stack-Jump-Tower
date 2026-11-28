@@ -16,7 +16,7 @@
 ## 音频
 
 - `assets/audio/bgm.ogg`：由 **YuE2 6B** 模型生成的 AI 音频。
-- `assets/audio/sfx/*.ogg` 与 `assets/audio/sfx/wav/*.wav`：音效资源已加入项目，具体来源待确认；确认后在本文件和 `CREDITS.md` 补充模型、作者或第三方来源。
+- `assets/audio/sfx/*.ogg` 与 `assets/audio/sfx/wav/*.wav`：程序化合成音效，未使用第三方采样或 AI 音乐模型；适用 CC BY-NC-SA 4.0。
 
 ## 图像与其他素材
 

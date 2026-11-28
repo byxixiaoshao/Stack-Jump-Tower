@@ -12,8 +12,8 @@
 - [ ] 已在 itch.io Game Off 2026 页面加入 jam。
 - [ ] 已在 itch.io 提交游戏，并填写 GitHub 仓库 URL。
 - [ ] 提交页面写明操作方式与玩法说明。
-- [ ] AI 使用披露已填写：代码为 Big Pickle，BGM 为 YuE2 6B，详见 `AI_DISCLOSURE.md`。
-- [ ] BGM 已标注 YuE2 6B；SFX 来源待确认，详见 `CREDITS.md` 与 `AI_DISCLOSURE.md`。
+- [ ] AI 使用披露已填写：代码为 Big Pickle，BGM 为 YuE2 6B，SFX 为程序化合成，详见 `AI_DISCLOSURE.md`。
+- [x] BGM 已标注 YuE2 6B；SFX 已标注程序化合成与 CC BY-NC-SA 4.0，详见 `CREDITS.md` 与 `AI_DISCLOSURE.md`。
 - [ ] 源码 AGPL-3.0-only 与素材 CC BY-NC-SA 4.0 许可文件已随仓库提交。
 
 ## 建议完成
