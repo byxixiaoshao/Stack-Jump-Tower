@@ -156,20 +156,20 @@ func _build_tower(run: Dictionary, slot: int) -> MultiMeshInstance3D:
 		var block_size := _vec3_from(block.get("scale", {}))
 		if block_size.x <= 0.01 or block_size.y <= 0.01 or block_size.z <= 0.01:
 			block_size = Vector3(2.4, 0.6, 2.4)
-		var rotation := _vec3_from(block.get("rotation", {}))
-		var basis := Basis.from_euler(rotation)
-		basis = basis.scaled(block_size * BLOCK_SHRINK * TOWER_SCALE)
+		var rotation_euler := _vec3_from(block.get("rotation", {}))
+		var block_basis := Basis.from_euler(rotation_euler)
+		block_basis = block_basis.scaled(block_size * BLOCK_SHRINK * TOWER_SCALE)
 		var origin := local_position * TOWER_SCALE
-		transforms.append(Transform3D(basis, origin))
+		transforms.append(Transform3D(block_basis, origin))
 		var half_height: float = block_size.y * BLOCK_SHRINK * TOWER_SCALE * 0.5
 		lowest_bottom = minf(lowest_bottom, origin.y - half_height)
 	var ground_shift: float = 0.0
 	if lowest_bottom < 999999.0:
 		ground_shift = -lowest_bottom
 	for i in range(count):
-		var transform: Transform3D = transforms[i]
-		transform.origin.y += ground_shift
-		multimesh.set_instance_transform(i, transform)
+		var instance_transform: Transform3D = transforms[i]
+		instance_transform.origin.y += ground_shift
+		multimesh.set_instance_transform(i, instance_transform)
 	var instance := MultiMeshInstance3D.new()
 	instance.name = "BestRunTower" if slot == 0 else "RecentRunTower%d" % slot
 	instance.multimesh = multimesh
@@ -261,7 +261,7 @@ func _current_fog_color() -> Color:
 	return Color(0.78, 0.84, 0.82, 1.0)
 
 
-func _make_fog_material(alpha: float, scale: float, speed: float) -> Material:
+func _make_fog_material(alpha: float, fog_scale: float, speed: float) -> Material:
 	var fog_color := _current_fog_color()
 	var shader := load(FOG_SHADER_PATH) as Shader
 	if shader == null:
@@ -274,7 +274,7 @@ func _make_fog_material(alpha: float, scale: float, speed: float) -> Material:
 	mat.shader = shader
 	mat.set_shader_parameter("fog_color", fog_color)
 	mat.set_shader_parameter("fog_alpha", alpha)
-	mat.set_shader_parameter("noise_scale", scale)
+	mat.set_shader_parameter("noise_scale", fog_scale)
 	mat.set_shader_parameter("flow_speed", speed)
 	return mat
 
@@ -325,11 +325,11 @@ func _place_bases(base: MultiMeshInstance3D, camera: Camera3D) -> void:
 	base.set_meta("full_instance_count", full_count)
 	var count := mini(full_count, active_slot_count)
 	base.multimesh.instance_count = count
-	var basis := Basis().scaled(Vector3(BACKGROUND_BASE_WIDTH, BACKGROUND_BASE_HEIGHT, BACKGROUND_BASE_WIDTH))
+	var base_basis := Basis().scaled(Vector3(BACKGROUND_BASE_WIDTH, BACKGROUND_BASE_HEIGHT, BACKGROUND_BASE_WIDTH))
 	for i in range(count):
 		var origin := to_local(_slot_world_position(i, camera))
 		var center_offset := GROUND_Y + BACKGROUND_BASE_HEIGHT * 0.5
-		base.multimesh.set_instance_transform(i, Transform3D(basis, origin + Vector3(0.0, center_offset, 0.0)))
+		base.multimesh.set_instance_transform(i, Transform3D(base_basis, origin + Vector3(0.0, center_offset, 0.0)))
 
 
 func _place_fog(layer: MeshInstance3D, slot: int, camera: Camera3D) -> void:
@@ -351,10 +351,10 @@ func _build_bases(count: int) -> MultiMeshInstance3D:
 	multimesh.mesh = _mesh
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.instance_count = count
-	var basis := Basis().scaled(Vector3(BACKGROUND_BASE_WIDTH, BACKGROUND_BASE_HEIGHT, BACKGROUND_BASE_WIDTH))
+	var base_basis := Basis().scaled(Vector3(BACKGROUND_BASE_WIDTH, BACKGROUND_BASE_HEIGHT, BACKGROUND_BASE_WIDTH))
 	var center_offset := GROUND_Y + BACKGROUND_BASE_HEIGHT * 0.5
 	for i in range(count):
-		multimesh.set_instance_transform(i, Transform3D(basis, Vector3(0.0, center_offset, 0.0)))
+		multimesh.set_instance_transform(i, Transform3D(base_basis, Vector3(0.0, center_offset, 0.0)))
 	var instance := MultiMeshInstance3D.new()
 	instance.name = "BackgroundTowerBases"
 	instance.multimesh = multimesh
