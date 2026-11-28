@@ -13,6 +13,8 @@ signal flash_finished
 signal tutorial_dismissed
 signal revive_requested
 signal revive_declined
+signal settings_opened
+signal settings_closed
 
 const FLASH_IN_SECONDS: float = 0.16
 const FLASH_OUT_SECONDS: float = 0.26
@@ -23,6 +25,14 @@ const RESULT_BUTTON_RISE: float = 120.0
 @onready var score_value: Label = $Header/ScoreValue
 @onready var time_value: Label = $Header/TimeValue
 @onready var pause_button: Button = $Header/PauseButton
+@onready var settings_button: Button = $Header/SettingsButton
+@onready var settings_popup: Control = $SettingsPopup
+@onready var settings_title: Label = $SettingsPopup/Card/SettingsVBox/HeaderHBox/Title
+@onready var settings_close_button: Button = $SettingsPopup/Card/SettingsVBox/HeaderHBox/CloseButton
+@onready var settings_language_button: Button = $SettingsPopup/Card/SettingsVBox/SettingsRows/LanguageButton
+@onready var settings_music_button: Button = $SettingsPopup/Card/SettingsVBox/SettingsRows/MusicButton
+@onready var settings_theme_button: Button = $SettingsPopup/Card/SettingsVBox/SettingsRows/ThemeButton
+@onready var settings_quality_button: Button = $SettingsPopup/Card/SettingsVBox/SettingsRows/QualityButton
 @onready var charge_caption: Label = $ChargeHud/ChargeCaption
 @onready var charge_hint: Label = $ChargeHud/ChargeHint
 @onready var charge_hud: Panel = $ChargeHud
@@ -62,6 +72,13 @@ var charge_hud_base_y: float = 0.0
 var charge_tween: Tween = null
 
 
+func _ready() -> void:
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings != null:
+		settings.connect("locale_changed", Callable(self, "_on_locale_changed"))
+		settings.connect("quality_changed", Callable(self, "_on_quality_changed"))
+
+
 func setup() -> void:
 	apply_translations()
 	charge_hud_base_y = charge_hud.position.y
@@ -74,6 +91,12 @@ func setup() -> void:
 	revive_button.pressed.connect(func() -> void: revive_requested.emit())
 	revive_decline_button.pressed.connect(func() -> void: revive_declined.emit())
 	pause_button.pressed.connect(func() -> void: pause_toggled.emit())
+	settings_button.pressed.connect(open_settings_popup)
+	settings_close_button.pressed.connect(close_settings_popup)
+	settings_language_button.pressed.connect(toggle_language)
+	settings_music_button.pressed.connect(toggle_music)
+	settings_theme_button.pressed.connect(toggle_scene_mode)
+	settings_quality_button.pressed.connect(cycle_quality)
 	tutorial_button.pressed.connect(func() -> void: tutorial_dismissed.emit())
 
 
@@ -91,7 +114,114 @@ func apply_translations() -> void:
 	tutorial_title.text = tr("tutorial.title")
 	tutorial_body.text = tr("tutorial.body")
 	tutorial_button.text = tr("tutorial.got_it")
+	update_settings_ui()
 	set_pause_display(paused_state, replay_mode, replay_restore_skin)
+
+
+func _is_zh() -> bool:
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings != null:
+		return String(settings.get("current_locale")) != "en"
+	return TranslationServer.get_locale().begins_with("zh")
+
+
+func update_settings_ui() -> void:
+	var zh := _is_zh()
+	settings_button.text = "设置" if zh else "SETTINGS"
+	settings_title.text = "设置" if zh else "SETTINGS"
+	settings_close_button.text = "关闭" if zh else "CLOSE"
+	settings_language_button.text = "EN" if zh else "中文"
+	var music_enabled := true
+	var sound := get_node_or_null("/root/SoundManager")
+	if sound != null:
+		music_enabled = bool(sound.call("is_music_enabled"))
+	settings_music_button.text = ("音乐：开" if music_enabled else "音乐：关") if zh else ("MUSIC: ON" if music_enabled else "MUSIC: OFF")
+	var night := false
+	var skin := get_node_or_null("/root/SkinManager")
+	if skin != null:
+		night = bool(skin.call("is_night_mode"))
+	settings_theme_button.text = ("暗夜模式" if night else "日间模式") if zh else ("MODE: NIGHT" if night else "MODE: DAY")
+	var level := 1
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings != null:
+		level = int(settings.get("quality"))
+	var quality_names_zh := ["低", "中", "高"]
+	var quality_names_en := ["LOW", "MEDIUM", "HIGH"]
+	var names := quality_names_zh if zh else quality_names_en
+	settings_quality_button.text = ("画质: %s" if zh else "QUALITY: %s") % names[clampi(level, 0, 2)]
+
+
+func open_settings_popup() -> void:
+	if settings_popup == null:
+		return
+	update_settings_ui()
+	settings_popup.visible = true
+	settings_popup.move_to_front()
+	settings_opened.emit()
+
+
+func close_settings_popup() -> void:
+	if settings_popup == null or not settings_popup.visible:
+		return
+	settings_popup.visible = false
+	settings_closed.emit()
+
+
+func toggle_language() -> void:
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings != null:
+		settings.call("toggle_locale")
+		return
+	if _is_zh():
+		TranslationServer.set_locale("en")
+	else:
+		TranslationServer.set_locale("zh_CN")
+	apply_translations()
+
+
+func toggle_music() -> void:
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings != null:
+		settings.call("toggle_music")
+	else:
+		var sound := get_node_or_null("/root/SoundManager")
+		if sound != null:
+			sound.call("toggle_music")
+	update_settings_ui()
+
+
+func toggle_scene_mode() -> void:
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings != null:
+		settings.call("toggle_scene_mode")
+	else:
+		var skin := get_node_or_null("/root/SkinManager")
+		if skin != null:
+			skin.call("toggle_scene_mode")
+	update_settings_ui()
+
+
+func cycle_quality() -> void:
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings != null:
+		settings.call("cycle_quality")
+	update_settings_ui()
+
+
+func _on_locale_changed(_locale: String) -> void:
+	apply_translations()
+
+
+func _on_quality_changed(_level: int) -> void:
+	update_settings_ui()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if settings_popup == null or not settings_popup.visible:
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		close_settings_popup()
+		get_viewport().set_input_as_handled()
 
 
 func apply_scene_palette(palette: Dictionary, night: bool) -> void:
@@ -357,6 +487,8 @@ func prepare_result_buttons() -> void:
 
 
 func show_result_buttons() -> void:
+	if settings_popup != null:
+		settings_popup.visible = false
 	game_over_panel.visible = true
 
 
@@ -375,6 +507,8 @@ func set_revive_available(enabled: bool) -> void:
 
 
 func show_revive_choice(enabled: bool) -> void:
+	if settings_popup != null:
+		settings_popup.visible = false
 	game_over_panel.visible = false
 	revive_panel.visible = true
 	revive_button.disabled = not enabled

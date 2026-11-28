@@ -19,6 +19,7 @@ const FALLBACK_SHADER_PATH := "res://assets/shaders/skins/blank.gdshader"
 @export var base_tint: Color = Color(1, 1, 1, 1)
 @export var pattern_color: Color = Color(0.36, 0.64, 0.61, 1)
 @export var accent_color: Color = Color(0.16, 0.19, 0.2, 1)
+var shader_detail_multiplier: float = 1.0
 
 var active_shader: Shader
 var active_shader_path: String = FALLBACK_SHADER_PATH
@@ -78,6 +79,10 @@ func setup() -> void:
 		pattern_offset = Vector2(randf_range(-100.0, 100.0), randf_range(-100.0, 100.0))
 
 
+func set_quality_detail(multiplier: float) -> void:
+	shader_detail_multiplier = clampf(multiplier, 0.25, 1.0)
+
+
 func make_outline_material() -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -133,9 +138,9 @@ func make_material(color: Color, size: Vector3, kind: String = "block") -> Shade
 	mat.set_shader_parameter("accent_color", accent_color)
 	mat.set_shader_parameter("detail_color", variant_pattern)
 	mat.set_shader_parameter("pattern_scale", pattern_scale)
-	mat.set_shader_parameter("pattern_strength", pattern_strength * pattern_scale_value)
+	mat.set_shader_parameter("pattern_strength", pattern_strength * pattern_scale_value * shader_detail_multiplier)
 	mat.set_shader_parameter("pattern_rotation", pattern_rotation)
-	mat.set_shader_parameter("pattern_detail", pattern_detail)
+	mat.set_shader_parameter("pattern_detail", maxf(pattern_detail * shader_detail_multiplier, 0.5))
 	mat.set_shader_parameter("surface_gloss", clampf(surface_gloss * gloss_scale, 0.0, 1.0))
 	mat.set_shader_parameter("pattern_offset", pattern_offset)
 	mat.set_shader_parameter("block_size", size)

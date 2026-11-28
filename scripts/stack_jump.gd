@@ -118,11 +118,13 @@ var launcher_fade_visibles: Array[bool] = []
 var launcher_fade_time: float = 0.0
 var launcher_fade_active: bool = false
 var landing_flashes: Array[Dictionary] = []
+var settings_paused_game: bool = false
 
 @onready var ui: CanvasLayer = $UI
 @onready var pause_button: Button = $UI/Header/PauseButton
 @onready var world_environment: WorldEnvironment = $WorldEnvironment
 @onready var blur: ColorRect = $BlurLayer/BlurRect
+@onready var fog_layer: CanvasLayer = $FogLayer
 @onready var fog_material: ShaderMaterial = $FogLayer/FogRect.material as ShaderMaterial
 @onready var block_factory: Node3D = $BlockFactory
 @onready var debris: Node3D = $DebrisRoot
@@ -147,6 +149,9 @@ func _ready() -> void:
 	var skin_manager := get_node_or_null("/root/SkinManager")
 	if skin_manager != null:
 		skin_manager.connect("skin_changed", Callable(self, "_on_skin_changed"))
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings != null:
+		settings.connect("quality_changed", Callable(self, "_on_quality_changed"))
 	launcher_platforms.append($Pedestal/LauncherPlatformLeft as Node3D)
 	launcher_platforms.append($Pedestal/LauncherPlatformRight as Node3D)
 	ui.call("setup")
@@ -159,10 +164,13 @@ func _ready() -> void:
 	ui.connect("tutorial_dismissed", Callable(self, "dismiss_tutorial"))
 	ui.connect("revive_requested", Callable(self, "request_revive"))
 	ui.connect("revive_declined", Callable(self, "decline_revive"))
+	ui.connect("settings_opened", Callable(self, "_on_settings_opened"))
+	ui.connect("settings_closed", Callable(self, "_on_settings_closed"))
 	stack_camera.connect("settle_finished", Callable(self, "_on_settle_finished"))
 
 	block_factory.call("setup")
 	blur.call("set_max_amount", blur_max_amount)
+	apply_quality_settings()
 	debris.call("setup", block_factory)
 	_build_world()
 	for platform in launcher_platforms:
@@ -175,6 +183,7 @@ func _ready() -> void:
 		enter_replay(replay_run)
 		return
 	background_towers.call("setup", records)
+	apply_quality_settings()
 	reset_game()
 	ui.call("show_intro_flash", get_transition_flash_color())
 	maybe_show_tutorial()
@@ -491,6 +500,41 @@ func _on_pause_button_pressed() -> void:
 		_toggle_replay_skin(not replay_restore_skin)
 		return
 	toggle_pause()
+
+
+func _on_settings_opened() -> void:
+	settings_paused_game = not paused
+	if settings_paused_game:
+		toggle_pause()
+	ui.call("hide_result_panel")
+
+
+func _on_settings_closed() -> void:
+	if not settings_paused_game:
+		return
+	settings_paused_game = false
+	if paused and not replay_mode and state != State.GAME_OVER and state != State.REVIVE_CHOICE:
+		toggle_pause()
+
+
+func _on_quality_changed(_level: int) -> void:
+	apply_quality_settings()
+
+
+func apply_quality_settings() -> void:
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings == null:
+		return
+	settings.call("configure_viewport", get_viewport())
+	var blur_multiplier := float(settings.call("blur_max_multiplier"))
+	blur.call("set_max_amount", blur_max_amount * blur_multiplier)
+	if blur_multiplier <= 0.0:
+		blur.call("set_amount", 0.0)
+	fog_layer.visible = bool(settings.call("fog_enabled"))
+	fog_material.set_shader_parameter("grain_strength", 0.55 * float(settings.call("fog_grain_multiplier")))
+	block_factory.call("set_quality_detail", settings.call("shader_detail_multiplier"))
+	if not replay_mode:
+		background_towers.call("set_quality_slots", settings.call("background_slot_count"))
 
 
 func toggle_pause() -> void:

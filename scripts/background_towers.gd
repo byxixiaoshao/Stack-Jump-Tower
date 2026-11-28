@@ -39,6 +39,7 @@ var _towers: Array[MultiMeshInstance3D] = []
 var _bases: Array[MultiMeshInstance3D] = []
 var _fog_layers: Array[MeshInstance3D] = []
 var _outline_reference: int = 1
+var active_slot_count: int = TOWER_VIEW_SLOTS.size()
 
 
 func _ready() -> void:
@@ -53,7 +54,7 @@ func setup(records: Node) -> void:
 	if records == null:
 		return
 	var runs := _collect_runs(records)
-	var bases := _build_bases(mini(runs.size(), TOWER_VIEW_SLOTS.size()))
+	var bases := _build_bases(mini(runs.size(), active_slot_count))
 	if bases != null:
 		add_child(bases)
 		_bases.append(bases)
@@ -66,6 +67,11 @@ func setup(records: Node) -> void:
 	_build_fog()
 	_refresh_placement()
 	set_enabled(true)
+
+
+func set_quality_slots(count: int) -> void:
+	active_slot_count = clampi(count, 0, TOWER_VIEW_SLOTS.size())
+	_refresh_placement()
 
 
 func clear() -> void:
@@ -279,11 +285,13 @@ func _refresh_placement() -> void:
 		return
 	for tower in _towers:
 		var slot := int(tower.get_meta("tower_slot", 0))
+		tower.visible = slot < active_slot_count
 		tower.global_position = _slot_world_position(slot, camera)
 	for base in _bases:
 		_place_bases(base, camera)
 	for layer in _fog_layers:
 		var slot := int(layer.get_meta("fog_slot", 0))
+		layer.visible = slot < active_slot_count
 		_place_fog(layer, slot, camera)
 
 
@@ -313,7 +321,10 @@ func _slot_world_position(slot: int, camera: Camera3D) -> Vector3:
 func _place_bases(base: MultiMeshInstance3D, camera: Camera3D) -> void:
 	if base.multimesh == null:
 		return
-	var count := mini(base.multimesh.instance_count, TOWER_VIEW_SLOTS.size())
+	var full_count := int(base.get_meta("full_instance_count", base.multimesh.instance_count))
+	base.set_meta("full_instance_count", full_count)
+	var count := mini(full_count, active_slot_count)
+	base.multimesh.instance_count = count
 	var basis := Basis().scaled(Vector3(BACKGROUND_BASE_WIDTH, BACKGROUND_BASE_HEIGHT, BACKGROUND_BASE_WIDTH))
 	for i in range(count):
 		var origin := to_local(_slot_world_position(i, camera))
