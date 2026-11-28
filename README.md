@@ -14,14 +14,14 @@
 
 Stack Jump is a 3D arcade game about timing, overlap, and constant change. Hold to charge, release to launch a block, and keep only the part that overlaps the tower. Perfect hits keep the full block size and build a score combo.
 
-The Game Off 2026 theme **SHIFT** appears in the day/night mode, 15 switchable skins, orbitable replay view, shifting launch positions, and always-readable state changes. The game includes one free revive, local run and career history, best-run replay, four local achievements, Chinese/English localization, a main-menu settings panel, and three graphics quality levels for mobile performance.
+The Game Off 2026 theme **SHIFT** appears in the day/night mode, 18 switchable skins, orbitable replay view, shifting launch positions, and always-readable state changes. Three of the skins are animated: aurora, magma, and galaxy shift their albedo, emission, bump, roughness, and metalness over time while keeping the toon lighting and outline. The game includes one free revive, local run and career history, best-run replay, four local achievements, Chinese/English localization, a main-menu settings panel, and three graphics quality levels for mobile performance.
 
 English jam submission copy, controls, AI disclosure, and licenses are in [JAM_SUBMISSION.md](JAM_SUBMISSION.md).
 
 ## 主题解读：SHIFT
 
 - **Shift mode**：日间 / 暗夜模式切换，视角、配色、雾色和 UI 一起变化。
-- **Shift skin**：15 套方块皮肤，可在主菜单预览并应用。
+- **Shift skin**：18 套方块皮肤，可在主菜单预览并应用；极光、熔岩、星河为动态皮肤，颜色、自发光、凹凸与表面反射会随时间变化。
 - **Shift perspective**：回放模式支持上下平移、左右环绕和滚轮/双指缩放观察堆塔。
 - **Shift position**：发射、落点、裁切、塔层偏移都围绕“位置变化”展开。
 - **Shift state**：蓄力条常驻显示，状态变化始终可读。

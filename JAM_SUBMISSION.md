@@ -7,7 +7,7 @@ Stack Jump is a small 3D arcade game about timing, overlap, and constant change.
 ## Theme: SHIFT
 
 - **Shift mode:** switch between day and night; palette, fog, camera feel, and UI all change.
-- **Shift skin:** 15 block skins can be previewed and applied from the main menu.
+- **Shift skin:** 18 block skins can be previewed and applied from the main menu; aurora, magma, and galaxy animate albedo, emission, bump, roughness, and metalness.
 - **Shift perspective:** replay mode supports vertical panning, horizontal orbit, and wheel/pinch zoom around the tower.
 - **Shift position:** every launch, landing, cut, and tower offset changes the next move.
 - **Shift state:** the charge bar is always visible, so the current state stays readable.
@@ -36,7 +36,7 @@ The charge bar shows a narrow bright perfect band and a wider faint segmented re
 - One-free-revive loop with a visible revive choice panel.
 - Local history with deletable recent runs (32 max), three side-by-side pinned slots for best rating, most blocks and best score, replay of any kept run, and a career tab with accumulated runs, score, blocks, time, and best achievements.
 - Day/night SHIFT mode with distinct palettes and transition effects.
-- 15 scene-based toon-style block skins, with editable base, block, and tower-block scenes for future 3D models.
+- 18 scene-based toon-style block skins, with editable base, block, and tower-block scenes for future 3D models; three shader-driven skins animate emission, bump, roughness, and metalness in addition to color.
 - Simplified Chinese and English localization; game language follows the system locale when possible.
 - Main-menu settings panel with low / medium / high graphics quality for mobile performance.
 - An unbounded run rating starting from 0.01: logarithmic score scaled by run length, endurance, and points-per-block efficiency; old records are recalculated with the current formula on load.
