@@ -13,6 +13,7 @@ const SKIP_FADE_SECONDS := 0.18
 var _tween: Tween
 var _finished := false
 var _transitioning := false
+var _sound_fading := false
 
 @onready var _studio_logo: TextureRect = $Center/StudioLogo
 @onready var _title: Label = $Center/Title
@@ -49,8 +50,9 @@ func _play_intro() -> void:
 	_tween.tween_property(_godot, "modulate:a", 1.0, 0.50)\
 		.set_delay(1.20).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_tween.chain().tween_interval(0.90)
-	_tween.chain().tween_property(_fade, "color:a", 1.0, 0.50)\
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_tween.chain().tween_callback(_fade_out_sound)
+	_tween.chain().tween_property(_fade, "color:a", 1.0, 0.55)\
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_tween.chain().tween_callback(_finish)
 
 
@@ -62,6 +64,16 @@ func _play_type_sound() -> void:
 func _stop_type_sound() -> void:
 	if _type_sound.playing:
 		_type_sound.stop()
+
+
+func _fade_out_sound() -> void:
+	if _sound_fading or not _type_sound.playing:
+		return
+	_sound_fading = true
+	var tween := create_tween()
+	tween.tween_property(_type_sound, "volume_db", -60.0, SKIP_FADE_SECONDS)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.tween_callback(_stop_type_sound)
 
 
 func _input(event: InputEvent) -> void:
@@ -86,13 +98,13 @@ func _skip() -> void:
 	_finished = true
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
-	_stop_type_sound()
+	_fade_out_sound()
 	_title.visible_characters = -1
 	_studio_logo.modulate.a = 1.0
 	_godot.modulate.a = 1.0
 	var tween := create_tween()
 	tween.tween_property(_fade, "color:a", 1.0, SKIP_FADE_SECONDS)\
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_callback(_finish)
 
 

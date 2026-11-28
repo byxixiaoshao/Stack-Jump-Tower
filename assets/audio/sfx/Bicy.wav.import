@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://bicywwavsplash"
-path="res://.godot/imported/Bicy.wav-3e1db6e52b38fe45dfd764588bc9e11f.sample"
+uid="uid://dov70ppa2ki7t"
+path="res://.godot/imported/Bicy.wav-a97584f10b4d0e02842e251c11a18afc.sample"
 
 [deps]
 
 source_file="res://assets/audio/sfx/Bicy.wav"
-dest_files=["res://.godot/imported/Bicy.wav-3e1db6e52b38fe45dfd764588bc9e11f.sample"]
+dest_files=["res://.godot/imported/Bicy.wav-a97584f10b4d0e02842e251c11a18afc.sample"]
 
 [params]
 
