@@ -976,6 +976,9 @@ func update_scene_mode_ui() -> void:
 		_set_button_text(button, hint_text)
 	for button in [skin_button, history_button, settings_button, settings_close_button, achievements_button, achievements_close_button, language_button, privacy_button, music_button, theme_button, quality_button, skin_close_button, skin_prev_button, skin_next_button, history_mode_button, history_close_button, history_prev_button, history_next_button, privacy_decline_button]:
 		_set_button_text(button, ui_text_color)
+	var disabled_text := Color(ui_text_color.r, ui_text_color.g, ui_text_color.b, ui_text_color.a * 0.45)
+	for button in [skin_prev_button, skin_next_button, history_prev_button, history_next_button]:
+		button.add_theme_color_override("font_disabled_color", disabled_text)
 	_set_font_color(title_label, ui_text_color)
 	_set_font_color(settings_title_label, caption_color)
 	_set_font_color(achievements_title_label, caption_color)

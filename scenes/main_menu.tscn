@@ -227,7 +227,7 @@ theme_override_styles/hover = SubResource("guide_hover")
 theme_override_styles/focus = SubResource("focus_empty")
 text = "HISTORY"
 
-[node name="SettingsButton" type="Button" parent="."]
+[node name="SettingsButton" type="Button" parent="." unique_id=196553749]
 layout_mode = 1
 offset_left = 32.0
 offset_top = 32.0
@@ -244,7 +244,7 @@ theme_override_styles/hover = SubResource("lang_hover")
 theme_override_styles/focus = SubResource("focus_empty")
 text = "SETTINGS"
 
-[node name="AchievementsButton" type="Button" parent="."]
+[node name="AchievementsButton" type="Button" parent="." unique_id=411827210]
 layout_mode = 1
 offset_left = 164.0
 offset_top = 32.0
@@ -271,7 +271,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.08, 0.1, 0.1, 0.55)
 
-[node name="SettingsPopup" type="Panel" parent="."]
+[node name="SettingsPopup" type="Panel" parent="." unique_id=1164655506]
 visible = false
 layout_mode = 1
 anchors_preset = 8
@@ -287,7 +287,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("guide_panel_style")
 
-[node name="SettingsVBox" type="VBoxContainer" parent="SettingsPopup"]
+[node name="SettingsVBox" type="VBoxContainer" parent="SettingsPopup" unique_id=414487091]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -300,18 +300,18 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 10
 
-[node name="HeaderHBox" type="HBoxContainer" parent="SettingsPopup/SettingsVBox"]
+[node name="HeaderHBox" type="HBoxContainer" parent="SettingsPopup/SettingsVBox" unique_id=891805660]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 
-[node name="Title" type="Label" parent="SettingsPopup/SettingsVBox/HeaderHBox"]
+[node name="Title" type="Label" parent="SettingsPopup/SettingsVBox/HeaderHBox" unique_id=634760487]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
 theme_override_font_sizes/font_size = 20
 text = "SETTINGS"
 
-[node name="CloseButton" type="Button" parent="SettingsPopup/SettingsVBox/HeaderHBox"]
+[node name="CloseButton" type="Button" parent="SettingsPopup/SettingsVBox/HeaderHBox" unique_id=618445160]
 custom_minimum_size = Vector2(90, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
@@ -324,12 +324,12 @@ theme_override_styles/hover = SubResource("lang_hover")
 theme_override_styles/focus = SubResource("focus_empty")
 text = "CLOSE"
 
-[node name="SettingsRows" type="VBoxContainer" parent="SettingsPopup/SettingsVBox"]
+[node name="SettingsRows" type="VBoxContainer" parent="SettingsPopup/SettingsVBox" unique_id=777193826]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 10
 
-[node name="LanguageButton" type="Button" parent="SettingsPopup/SettingsVBox/SettingsRows"]
+[node name="LanguageButton" type="Button" parent="SettingsPopup/SettingsVBox/SettingsRows" unique_id=1174105911]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
@@ -342,7 +342,7 @@ theme_override_styles/hover = SubResource("guide_hover")
 theme_override_styles/focus = SubResource("focus_empty")
 text = "LANGUAGE"
 
-[node name="MusicButton" type="Button" parent="SettingsPopup/SettingsVBox/SettingsRows"]
+[node name="MusicButton" type="Button" parent="SettingsPopup/SettingsVBox/SettingsRows" unique_id=124733487]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
@@ -355,7 +355,7 @@ theme_override_styles/hover = SubResource("guide_hover")
 theme_override_styles/focus = SubResource("focus_empty")
 text = "MUSIC: ON"
 
-[node name="ThemeButton" type="Button" parent="SettingsPopup/SettingsVBox/SettingsRows"]
+[node name="ThemeButton" type="Button" parent="SettingsPopup/SettingsVBox/SettingsRows" unique_id=265219797]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
@@ -368,7 +368,7 @@ theme_override_styles/hover = SubResource("guide_hover")
 theme_override_styles/focus = SubResource("focus_empty")
 text = "MODE: DAY"
 
-[node name="QualityButton" type="Button" parent="SettingsPopup/SettingsVBox/SettingsRows"]
+[node name="QualityButton" type="Button" parent="SettingsPopup/SettingsVBox/SettingsRows" unique_id=732325753]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
@@ -381,7 +381,7 @@ theme_override_styles/hover = SubResource("guide_hover")
 theme_override_styles/focus = SubResource("focus_empty")
 text = "QUALITY: MEDIUM"
 
-[node name="PrivacyButton" type="Button" parent="SettingsPopup/SettingsVBox/SettingsRows"]
+[node name="PrivacyButton" type="Button" parent="SettingsPopup/SettingsVBox/SettingsRows" unique_id=1335539305]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
@@ -394,7 +394,7 @@ theme_override_styles/hover = SubResource("guide_hover")
 theme_override_styles/focus = SubResource("focus_empty")
 text = "PRIVACY"
 
-[node name="AchievementsPopup" type="Panel" parent="."]
+[node name="AchievementsPopup" type="Panel" parent="." unique_id=622358810]
 visible = false
 layout_mode = 1
 anchors_preset = 8
@@ -410,7 +410,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("guide_panel_style")
 
-[node name="AchievementsVBox" type="VBoxContainer" parent="AchievementsPopup"]
+[node name="AchievementsVBox" type="VBoxContainer" parent="AchievementsPopup" unique_id=2083407675]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -423,18 +423,18 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 10
 
-[node name="HeaderHBox" type="HBoxContainer" parent="AchievementsPopup/AchievementsVBox"]
+[node name="HeaderHBox" type="HBoxContainer" parent="AchievementsPopup/AchievementsVBox" unique_id=1298443047]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 
-[node name="Title" type="Label" parent="AchievementsPopup/AchievementsVBox/HeaderHBox"]
+[node name="Title" type="Label" parent="AchievementsPopup/AchievementsVBox/HeaderHBox" unique_id=993633414]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
 theme_override_font_sizes/font_size = 20
 text = "ACHIEVEMENTS"
 
-[node name="CloseButton" type="Button" parent="AchievementsPopup/AchievementsVBox/HeaderHBox"]
+[node name="CloseButton" type="Button" parent="AchievementsPopup/AchievementsVBox/HeaderHBox" unique_id=375182760]
 custom_minimum_size = Vector2(90, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.2, 0.23, 0.23, 1)
@@ -447,11 +447,11 @@ theme_override_styles/hover = SubResource("lang_hover")
 theme_override_styles/focus = SubResource("focus_empty")
 text = "CLOSE"
 
-[node name="AchievementsScroll" type="ScrollContainer" parent="AchievementsPopup/AchievementsVBox"]
+[node name="AchievementsScroll" type="ScrollContainer" parent="AchievementsPopup/AchievementsVBox" unique_id=85746392]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="AchievementsRows" type="VBoxContainer" parent="AchievementsPopup/AchievementsVBox/AchievementsScroll"]
+[node name="AchievementsRows" type="VBoxContainer" parent="AchievementsPopup/AchievementsVBox/AchievementsScroll" unique_id=1310657885]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
@@ -674,6 +674,7 @@ grow_vertical = 2
 theme_override_styles/panel = SubResource("guide_panel_style")
 
 [node name="Body" type="Label" parent="PrivacyPopup" unique_id=1760561491]
+custom_minimum_size = Vector2(360, 0)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -685,7 +686,6 @@ offset_bottom = -112.0
 grow_horizontal = 2
 grow_vertical = 2
 size_flags_horizontal = 3
-custom_minimum_size = Vector2(360, 0)
 theme_override_colors/font_color = Color(0.28, 0.32, 0.33, 1)
 theme_override_font_sizes/font_size = 17
 autowrap_mode = 3
@@ -911,12 +911,15 @@ theme_override_constants/separation = 26
 alignment = 1
 
 [node name="HistoryPrev" type="Button" parent="HistoryPopup/HistoryNav" unique_id=728738318]
+custom_minimum_size = Vector2(64, 36)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.43982658, 0.4398266, 0.43982655, 1)
 theme_override_font_sizes/font_size = 36
-theme_override_styles/normal = SubResource("StyleBoxEmpty_g7b7a")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_gyc6d")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_6qx4q")
+theme_override_styles/normal = SubResource("lang_normal")
+theme_override_styles/pressed = SubResource("lang_pressed")
+theme_override_styles/hover = SubResource("lang_hover")
+theme_override_styles/disabled = SubResource("lang_normal")
+theme_override_styles/focus = SubResource("focus_empty")
 text = "◀"
 
 [node name="HistoryPageLabel" type="Label" parent="HistoryPopup/HistoryNav" unique_id=147246765]
@@ -925,12 +928,17 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.43982658, 0.4398266, 0.43982655, 1)
 theme_override_font_sizes/font_size = 34
 text = "1/1"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="HistoryNext" type="Button" parent="HistoryPopup/HistoryNav" unique_id=1479260757]
+custom_minimum_size = Vector2(64, 36)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.43982658, 0.4398266, 0.43982655, 1)
 theme_override_font_sizes/font_size = 36
-theme_override_styles/normal = SubResource("StyleBoxEmpty_g7b7a")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_gyc6d")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_6qx4q")
+theme_override_styles/normal = SubResource("lang_normal")
+theme_override_styles/pressed = SubResource("lang_pressed")
+theme_override_styles/hover = SubResource("lang_hover")
+theme_override_styles/disabled = SubResource("lang_normal")
+theme_override_styles/focus = SubResource("focus_empty")
 text = "▶"
