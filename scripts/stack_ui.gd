@@ -27,6 +27,7 @@ const RESULT_BUTTON_RISE: float = 120.0
 @onready var charge_hint: Label = $ChargeHud/ChargeHint
 @onready var charge_hud: Panel = $ChargeHud
 @onready var charge_bar: ProgressBar = $ChargeHud/ChargeBar
+@onready var charge_correction_band: ColorRect = $ChargeHud/ChargeBar/ChargeCorrectionBand
 @onready var charge_marker: ColorRect = $ChargeHud/ChargeBar/ChargeMarker
 @onready var perfect_start_top: Label = $ChargeHud/ChargeBar/PerfectStartTop
 @onready var perfect_end_top: Label = $ChargeHud/ChargeBar/PerfectEndTop
@@ -156,7 +157,8 @@ func apply_scene_palette(palette: Dictionary, night: bool) -> void:
 	_set_button_colors(revive_decline_button, hint_text, hint_text)
 	_set_button_colors(tutorial_button, hint_text, hint_text)
 	feedback_label.add_theme_color_override("font_outline_color", outline_color)
-	charge_marker.color = Color(accent_color.r, accent_color.g, accent_color.b, 0.42)
+	charge_marker.color = Color(accent_color.r, accent_color.g, accent_color.b, 0.52)
+	charge_correction_band.color = Color(accent_color.r, accent_color.g, accent_color.b, 0.16)
 	if tutorial_dim != null:
 		tutorial_dim.color = dim_color
 	var revive_dim := $RevivePanel/Dim as ColorRect
@@ -201,7 +203,7 @@ func reset(keep_flash: bool = false) -> void:
 	set_pause_display(false, false, false)
 	charge_bar.visible = true
 	charge_bar.value = 0.0
-	set_charge_marker(0.0, 0.0)
+	set_charge_marker(0.0, 0.0, 0.0)
 	set_hint_text(tr("ui.charge_hint"))
 	set_hint_visible(true)
 	feedback_label.text = ""
@@ -285,17 +287,23 @@ func set_charge_value(value: float) -> void:
 	charge_bar.value = value
 
 
-func set_charge_marker(required: float, half_window: float) -> void:
-	var start: float = clampf(required - half_window, 0.0, 1.0)
-	var end: float = clampf(required + half_window, 0.0, 1.0)
-	charge_marker.anchor_left = start
-	charge_marker.anchor_right = end
+func set_charge_marker(required: float, perfect_half_window: float, correction_half_window: float) -> void:
+	var perfect_start: float = clampf(required - perfect_half_window, 0.0, 1.0)
+	var perfect_end: float = clampf(required + perfect_half_window, 0.0, 1.0)
+	var correction_start: float = clampf(required - correction_half_window, 0.0, 1.0)
+	var correction_end: float = clampf(required + correction_half_window, 0.0, 1.0)
+	charge_correction_band.anchor_left = correction_start
+	charge_correction_band.anchor_right = correction_end
+	charge_correction_band.offset_left = 0.0
+	charge_correction_band.offset_right = 0.0
+	charge_marker.anchor_left = perfect_start
+	charge_marker.anchor_right = perfect_end
 	charge_marker.offset_left = 0.0
 	charge_marker.offset_right = 0.0
-	place_perfect_triangle(perfect_start_top, start)
-	place_perfect_triangle(perfect_end_top, end)
-	place_perfect_triangle(perfect_start_bottom, start)
-	place_perfect_triangle(perfect_end_bottom, end)
+	place_perfect_triangle(perfect_start_top, perfect_start)
+	place_perfect_triangle(perfect_end_top, perfect_end)
+	place_perfect_triangle(perfect_start_bottom, perfect_start)
+	place_perfect_triangle(perfect_end_bottom, perfect_end)
 
 
 func place_perfect_triangle(node: Control, ratio: float) -> void:

@@ -718,6 +718,10 @@ func get_charge_correction_window(distance: float) -> float:
 	return get_scaled_window(distance, CHARGE_CORRECTION_DISTANCE, CHARGE_CORRECTION_FLOOR)
 
 
+func get_perfect_charge_half_window(distance: float) -> float:
+	return maxf(get_perfect_window(distance) / maxf(MAX_JUMP - MIN_JUMP, 0.001), 0.006)
+
+
 func get_charge_tolerance_half_window(distance: float) -> float:
 	return maxf(get_charge_correction_window(distance) / maxf(MAX_JUMP - MIN_JUMP, 0.001), 0.006)
 
@@ -725,8 +729,9 @@ func get_charge_tolerance_half_window(distance: float) -> float:
 func update_charge_marker() -> void:
 	var target_distance: float = get_launch_distance()
 	var required_charge: float = get_required_charge(target_distance)
-	var half_window: float = get_charge_tolerance_half_window(target_distance)
-	ui.call("set_charge_marker", required_charge, half_window)
+	var perfect_half_window: float = get_perfect_charge_half_window(target_distance)
+	var correction_half_window: float = get_charge_tolerance_half_window(target_distance)
+	ui.call("set_charge_marker", required_charge, perfect_half_window, correction_half_window)
 
 
 func reset_rotation_rig() -> void:
