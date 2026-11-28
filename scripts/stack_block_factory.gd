@@ -8,6 +8,7 @@ extends Node3D
 const FALLBACK_SHADER_PATH := "res://assets/shaders/skins/blank.gdshader"
 const FALLBACK_SKIN_DIR := "_blank"
 const PART_KINDS: Array[String] = ["base", "block", "tower_block"]
+const DYNAMIC_SKIN_IDS := ["aurora", "magma", "galaxy"]
 
 @export var follow_skin_manager: bool = true
 @export_range(0.5, 20.0, 0.1) var pattern_scale: float = 6.0
@@ -16,6 +17,7 @@ const PART_KINDS: Array[String] = ["base", "block", "tower_block"]
 @export_range(0.2, 8.0, 0.05) var pattern_detail: float = 2.0
 @export_range(0.0, 1.0, 0.01) var surface_gloss: float = 0.5
 @export_range(0.0, 1.0, 0.01) var skin_opacity: float = 1.0
+@export_range(0.0, 3.0, 0.01) var motion_speed: float = 1.0
 @export var randomize_pattern_offset: bool = true
 @export var pattern_offset: Vector2 = Vector2.ZERO
 @export var base_tint: Color = Color(1, 1, 1, 1)
@@ -72,6 +74,7 @@ func apply_skin(skin: Dictionary) -> void:
 	pattern_rotation = float(skin.get("pattern_rotation", pattern_rotation))
 	pattern_detail = float(skin.get("pattern_detail", pattern_detail))
 	surface_gloss = float(skin.get("surface_gloss", surface_gloss))
+	motion_speed = float(skin.get("motion_speed", motion_speed))
 	base_tint = skin.get("base_tint", base_tint)
 	pattern_color = skin.get("pattern_color", pattern_color)
 	accent_color = skin.get("accent_color", accent_color)
@@ -221,6 +224,8 @@ func _configure_material(mat: ShaderMaterial, color: Color, size: Vector3, part_
 	mat.set_shader_parameter("pattern_rotation", pattern_rotation)
 	mat.set_shader_parameter("pattern_detail", maxf(baked_detail * shader_detail_multiplier, 0.5))
 	mat.set_shader_parameter("surface_gloss", clampf(baked_gloss, 0.0, 1.0))
+	if DYNAMIC_SKIN_IDS.has(active_skin_id):
+		mat.set_shader_parameter("motion_speed", motion_speed)
 	mat.set_shader_parameter("pattern_offset", pattern_offset)
 	mat.set_shader_parameter("block_size", size)
 	mat.set_shader_parameter("tower_mode", 1.0 if tower else 0.0)
