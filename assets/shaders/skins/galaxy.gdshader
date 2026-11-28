@@ -53,17 +53,17 @@ float fbm(vec2 p) {
 
 float galaxy_star(vec2 p) {
 	float t = TIME * motion_speed;
-	float density = pattern_detail * 0.75;
+	float density = pattern_detail * 1.25;
 	vec2 cell = floor(p * density);
 	vec2 local = p * density - cell - 0.5;
 	float rnd = hash21(cell);
 	float phase = hash21(cell + 19.7);
 	float twinkle = 0.55 + 0.45 * sin(t * (1.8 + phase * 2.4) + rnd * 6.2831);
-	float core = 1.0 - smoothstep(0.14, 0.40, length(local));
-	float halo = 1.0 - smoothstep(0.24, 0.50, length(local));
-	float rays = (1.0 - smoothstep(0.02, 0.08, abs(local.x))) + (1.0 - smoothstep(0.02, 0.08, abs(local.y)));
-	rays *= (1.0 - smoothstep(0.24, 0.50, length(local))) * step(0.88, rnd);
-	float star = (core + halo * 0.32 + rays * 0.42) * step(0.35, rnd) * twinkle;
+	float core = 1.0 - smoothstep(0.06, 0.20, length(local));
+	float halo = 1.0 - smoothstep(0.14, 0.34, length(local));
+	float rays = (1.0 - smoothstep(0.01, 0.05, abs(local.x))) + (1.0 - smoothstep(0.01, 0.05, abs(local.y)));
+	rays *= (1.0 - smoothstep(0.18, 0.36, length(local))) * step(0.90, rnd);
+	float star = (core + halo * 0.28 + rays * 0.35) * step(0.48, rnd) * twinkle;
 	return clamp(star, 0.0, 1.6);
 }
 
@@ -119,9 +119,12 @@ vec3 tower_finish(vec3 base, vec2 uv) {
 		return base;
 	}
 	float motif = tower_pattern(uv);
-	vec3 surface = mix(color_a, detail_color, motif);
-	surface = mix(surface, accent_color, smoothstep(0.86, 1.0, motif) * 0.42);
-	return mix(base, surface, 0.68 * mode);
+	float nebula = smoothstep(0.18, 0.68, motif);
+	float star = smoothstep(0.72, 0.98, motif);
+	vec3 night = color_a * 0.30;
+	vec3 surface = mix(night, accent_color, nebula * 0.76);
+	surface = mix(surface, detail_color, star);
+	return mix(base, surface, 0.88 * mode);
 }
 
 vec2 rotate_uv(vec2 p, float angle) {
@@ -200,12 +203,12 @@ void fragment() {
 		float tower_dx = tower_pattern(tuv + vec2(tower_eps, 0.0)) - tower_pattern(tuv - vec2(tower_eps, 0.0));
 		float tower_dy = tower_pattern(tuv + vec2(0.0, tower_eps)) - tower_pattern(tuv - vec2(0.0, tower_eps));
 		vec3 tower_bumped = normalize(n - (t * tower_dx + b * tower_dy) * 0.42);
-		ALBEDO = mix(ALBEDO, mix(ALBEDO * 0.72, mix(detail_color, color_b, tower_motif), 0.46), tower_surface_mode);
+		ALBEDO = mix(ALBEDO, mix(ALBEDO * 0.72, tower_finish(ALBEDO, tuv), 0.46), tower_surface_mode);
 		NORMAL = normalize((VIEW_MATRIX * vec4(mix(bumped, tower_bumped, tower_surface_mode), 0.0)).xyz);
 		AO = clamp(mix(AO, 0.58 + tower_motif * 0.36, tower_surface_mode), 0.0, 1.0);
 		ROUGHNESS = clamp(mix(ROUGHNESS, mix(0.86, 0.48, tower_motif), tower_surface_mode), 0.05, 0.98);
 		METALLIC = clamp(mix(METALLIC, mix(0.12, 0.42, tower_motif), tower_surface_mode), 0.0, 0.55);
-		EMISSION = mix(EMISSION, detail_color * tower_motif * (0.30 + 0.42 * (0.5 + 0.5 * sin(TIME * motion_speed * 1.6))), tower_surface_mode);
+		EMISSION = mix(EMISSION, tower_finish(vec3(0.0), tuv) * (0.30 + 0.42 * (0.5 + 0.5 * sin(TIME * motion_speed * 1.6))), tower_surface_mode);
 	}
 }
 

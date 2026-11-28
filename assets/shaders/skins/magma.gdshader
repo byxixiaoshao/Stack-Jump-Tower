@@ -51,46 +51,68 @@ float fbm(vec2 p) {
 	return v;
 }
 
+vec3 lava_dark() {
+	return vec3(0.22, 0.020, 0.015);
+}
+
+vec3 lava_red() {
+	return vec3(0.72, 0.045, 0.018);
+}
+
+vec3 lava_orange() {
+	return vec3(1.0, 0.30, 0.02);
+}
+
+vec3 lava_yellow() {
+	return vec3(1.0, 0.88, 0.20);
+}
+
 float magma_crack(vec2 p) {
 	float t = TIME * motion_speed;
-	float n = fbm(p * pattern_scale * 0.22 + vec2(t * 0.16, -t * 0.11));
-	float veins = fbm(p * pattern_scale * 0.46 - vec2(t * 0.08, t * 0.06));
-	float field = n * 0.70 + veins * 0.30;
-	float crack = 1.0 - smoothstep(0.055, 0.20, abs(field - 0.50));
-	float heat = 0.5 + 0.5 * sin(t * 2.0 + field * 9.0);
-	return clamp(crack * (0.70 + 0.42 * heat), 0.0, 1.0);
+	vec2 q = p * pattern_scale * 0.28;
+	vec2 warp = vec2(fbm(q * 0.8 + vec2(t * 0.12, 0.0)), fbm(q * 0.8 - vec2(0.0, t * 0.10))) - 0.5;
+	float field = fbm(q + warp * 1.8 + vec2(t * 0.10, -t * 0.07));
+	float veins = fbm(q * 1.9 - warp * 1.1 - vec2(t * 0.06, t * 0.05));
+	float heat = 0.5 + 0.5 * sin(t * 2.0 + (field + veins) * 7.0);
+	return clamp(field * 0.62 + veins * 0.38 + heat * 0.12, 0.0, 1.0);
 }
 
 float magma_height(vec2 uv) {
-	float t = TIME * motion_speed;
-	float crack = magma_crack(uv);
-	float grit = fbm(uv * pattern_detail * 3.4 + vec2(0.0, t * 0.08));
-	return clamp(0.46 + grit * 0.26 - crack * 0.36, 0.0, 1.0);
+	float heat = magma_crack(uv);
+	float shift = 0.05 * sin(TIME * motion_speed * 1.6);
+	float red = step(0.34 + shift, heat);
+	float orange = step(0.58 + shift, heat);
+	float yellow = step(0.78 + shift, heat);
+	return clamp(0.34 + red * 0.18 + orange * 0.22 + yellow * 0.18, 0.0, 1.0);
 }
 
 vec3 magma_color(vec2 uv) {
-	float t = TIME * motion_speed;
-	float crack = magma_crack(uv);
-	float grit = fbm(uv * pattern_detail * 3.4 + vec2(0.0, t * 0.08));
-	float strength = clamp(pattern_strength, 0.0, 1.0);
-	vec3 crust = color_a * (0.38 + grit * 0.58);
-	vec3 molten = mix(detail_color, vec3(1.0, 0.82, 0.26), 0.48 + 0.32 * sin(t * 1.7 + crack * 6.0));
-	vec3 base = mix(crust, molten, crack * strength);
-	base = mix(base, accent_color, 0.26 * (1.0 - crack));
+	float heat = magma_crack(uv);
+	float shift = 0.05 * sin(TIME * motion_speed * 1.6 + uv.x * 2.0);
+	float red = step(0.34 + shift, heat);
+	float orange = step(0.58 + shift, heat);
+	float yellow = step(0.78 + shift, heat);
+	vec3 base = lava_dark();
+	base = mix(base, lava_red(), red);
+	base = mix(base, lava_orange(), orange);
+	base = mix(base, lava_yellow(), yellow);
 	return clamp(base, vec3(0.0), vec3(1.0));
 }
 
 vec3 magma_emission(vec2 uv) {
-	float crack = magma_crack(uv);
-	float heat = 0.5 + 0.5 * sin(TIME * motion_speed * 2.2 + crack * 9.0);
-	vec3 molten = mix(detail_color, vec3(1.0, 0.88, 0.32), 0.36 + 0.44 * heat);
+	float heat = magma_crack(uv);
+	float shift = 0.05 * sin(TIME * motion_speed * 1.6 + uv.y * 2.0);
+	float red = step(0.34 + shift, heat);
+	float orange = step(0.58 + shift, heat);
+	float yellow = step(0.78 + shift, heat);
 	float strength = clamp(pattern_strength, 0.0, 1.0);
-	return molten * crack * (0.62 + 0.92 * heat) * strength;
+	return (lava_red() * red * 0.26 + lava_orange() * orange * 0.46 + lava_yellow() * yellow * 0.72) * strength;
 }
 
 float magma_roughness(vec2 uv) {
-	float crack = magma_crack(uv);
-	return clamp(mix(0.94, 0.20, crack) + 0.08 * sin(TIME * motion_speed * 1.6 + crack * 7.0), 0.14, 0.98);
+	float heat = magma_crack(uv);
+	float flow = step(0.58, heat) + step(0.78, heat);
+	return clamp(mix(0.94, 0.22, clamp(flow, 0.0, 1.0)) + 0.06 * sin(TIME * motion_speed * 1.6 + heat * 7.0), 0.14, 0.98);
 }
 
 float tower_pattern(vec2 p) {
@@ -106,9 +128,15 @@ vec3 tower_finish(vec3 base, vec2 uv) {
 		return base;
 	}
 	float motif = tower_pattern(uv);
-	vec3 surface = mix(color_a, detail_color, motif);
-	surface = mix(surface, accent_color, smoothstep(0.86, 1.0, motif) * 0.42);
-	return mix(base, surface, 0.68 * mode);
+	float shift = 0.05 * sin(TIME * motion_speed * 1.6);
+	float red = step(0.30 + shift, motif);
+	float orange = step(0.56 + shift, motif);
+	float yellow = step(0.76 + shift, motif);
+	vec3 surface = lava_dark();
+	surface = mix(surface, lava_red(), red);
+	surface = mix(surface, lava_orange(), orange);
+	surface = mix(surface, lava_yellow(), yellow);
+	return mix(base, surface, 0.90 * mode);
 }
 
 vec2 rotate_uv(vec2 p, float angle) {
@@ -187,12 +215,12 @@ void fragment() {
 		float tower_dx = tower_pattern(tuv + vec2(tower_eps, 0.0)) - tower_pattern(tuv - vec2(tower_eps, 0.0));
 		float tower_dy = tower_pattern(tuv + vec2(0.0, tower_eps)) - tower_pattern(tuv - vec2(0.0, tower_eps));
 		vec3 tower_bumped = normalize(n - (t * tower_dx + b * tower_dy) * 0.42);
-		ALBEDO = mix(ALBEDO, mix(ALBEDO * 0.72, mix(detail_color, color_b, tower_motif), 0.46), tower_surface_mode);
+		ALBEDO = mix(ALBEDO, mix(ALBEDO * 0.72, tower_finish(ALBEDO, tuv), 0.46), tower_surface_mode);
 		NORMAL = normalize((VIEW_MATRIX * vec4(mix(bumped, tower_bumped, tower_surface_mode), 0.0)).xyz);
 		AO = clamp(mix(AO, 0.58 + tower_motif * 0.36, tower_surface_mode), 0.0, 1.0);
 		ROUGHNESS = clamp(mix(ROUGHNESS, mix(0.86, 0.48, tower_motif), tower_surface_mode), 0.05, 0.98);
 		METALLIC = clamp(mix(METALLIC, mix(0.12, 0.42, tower_motif), tower_surface_mode), 0.0, 0.55);
-		EMISSION = mix(EMISSION, detail_color * tower_motif * (0.30 + 0.42 * (0.5 + 0.5 * sin(TIME * motion_speed * 1.6))), tower_surface_mode);
+		EMISSION = mix(EMISSION, tower_finish(vec3(0.0), tuv) * (0.30 + 0.42 * (0.5 + 0.5 * sin(TIME * motion_speed * 1.6))), tower_surface_mode);
 	}
 }
 

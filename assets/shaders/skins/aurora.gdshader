@@ -53,31 +53,35 @@ float fbm(vec2 p) {
 
 float aurora_band(vec2 p) {
 	float t = TIME * motion_speed;
-	float drift = fbm(p * pattern_scale * 0.22 + vec2(t * 0.32, -t * 0.10));
-	float ribbon = sin((p.x + drift * 1.7) * pattern_detail * 2.4 + t * 1.4);
-	return clamp(0.50 + ribbon * 0.38 + drift * 0.34, 0.0, 1.0);
+	vec2 q = p * pattern_scale * 0.16;
+	vec2 warp = vec2(fbm(q + vec2(t * 0.16, 0.0)), fbm(q * 1.4 - vec2(0.0, t * 0.12))) - 0.5;
+	q += warp * 1.5;
+	float curtain = sin((p.x + warp.x * 2.4) * pattern_detail * 1.7 + fbm(q * 2.0) * 4.0 + t * 1.1);
+	float veil = fbm(q * 2.1 + vec2(t * 0.22, -t * 0.09));
+	float ribbon = 1.0 - abs(curtain);
+	return clamp(ribbon * 0.58 + veil * 0.52, 0.0, 1.0);
 }
 
 float aurora_height(vec2 uv) {
 	float band = aurora_band(uv);
 	float t = TIME * motion_speed;
 	float fine = fbm(uv * pattern_detail * 3.0 + vec2(t * 0.20, 0.0));
-	return clamp(0.32 + band * 0.42 + fine * 0.18, 0.0, 1.0);
+	return clamp(0.30 + band * 0.46 + fine * 0.16, 0.0, 1.0);
 }
 
 vec3 aurora_color(vec2 uv) {
 	float band = aurora_band(uv);
 	float strength = clamp(pattern_strength, 0.0, 1.0);
-	vec3 base = mix(color_a * 0.55, color_a * 1.35, band);
-	base = mix(base, detail_color * 1.15, smoothstep(0.42, 0.86, band) * strength);
-	base = mix(base, accent_color, (1.0 - band) * strength * 0.48);
+	vec3 base = mix(color_a * 0.42, color_a * 1.45, band);
+	base = mix(base, detail_color, smoothstep(0.44, 0.88, band) * strength);
+	base = mix(base, accent_color, (1.0 - band) * strength * 0.52);
 	return clamp(base, vec3(0.0), vec3(1.0));
 }
 
 vec3 aurora_emission(vec2 uv) {
 	float band = aurora_band(uv);
-	float pulse = 0.5 + 0.5 * sin(TIME * motion_speed * 2.0 + band * 7.0);
-	float glow = smoothstep(0.38, 0.88, band) * (0.34 + 0.46 * pulse);
+	float pulse = 0.5 + 0.5 * sin(TIME * motion_speed * 1.8 + band * 8.0);
+	float glow = smoothstep(0.34, 0.82, band) * (0.30 + 0.40 * pulse);
 	return detail_color * glow * clamp(pattern_strength, 0.0, 1.0);
 }
 
@@ -99,9 +103,10 @@ vec3 tower_finish(vec3 base, vec2 uv) {
 		return base;
 	}
 	float motif = tower_pattern(uv);
-	vec3 surface = mix(color_a, detail_color, motif);
-	surface = mix(surface, accent_color, smoothstep(0.86, 1.0, motif) * 0.42);
-	return mix(base, surface, 0.68 * mode);
+	vec3 dark = color_a * 0.55;
+	vec3 surface = mix(dark, detail_color, smoothstep(0.26, 0.76, motif));
+	surface = mix(surface, accent_color, smoothstep(0.78, 1.0, motif) * 0.42);
+	return mix(base, surface, 0.84 * mode);
 }
 
 vec2 rotate_uv(vec2 p, float angle) {
@@ -180,12 +185,12 @@ void fragment() {
 		float tower_dx = tower_pattern(tuv + vec2(tower_eps, 0.0)) - tower_pattern(tuv - vec2(tower_eps, 0.0));
 		float tower_dy = tower_pattern(tuv + vec2(0.0, tower_eps)) - tower_pattern(tuv - vec2(0.0, tower_eps));
 		vec3 tower_bumped = normalize(n - (t * tower_dx + b * tower_dy) * 0.42);
-		ALBEDO = mix(ALBEDO, mix(ALBEDO * 0.72, mix(detail_color, color_b, tower_motif), 0.46), tower_surface_mode);
+		ALBEDO = mix(ALBEDO, mix(ALBEDO * 0.72, tower_finish(ALBEDO, tuv), 0.46), tower_surface_mode);
 		NORMAL = normalize((VIEW_MATRIX * vec4(mix(bumped, tower_bumped, tower_surface_mode), 0.0)).xyz);
 		AO = clamp(mix(AO, 0.58 + tower_motif * 0.36, tower_surface_mode), 0.0, 1.0);
 		ROUGHNESS = clamp(mix(ROUGHNESS, mix(0.86, 0.48, tower_motif), tower_surface_mode), 0.05, 0.98);
 		METALLIC = clamp(mix(METALLIC, mix(0.12, 0.42, tower_motif), tower_surface_mode), 0.0, 0.55);
-		EMISSION = mix(EMISSION, detail_color * tower_motif * (0.30 + 0.42 * (0.5 + 0.5 * sin(TIME * motion_speed * 1.6))), tower_surface_mode);
+		EMISSION = mix(EMISSION, tower_finish(vec3(0.0), tuv) * (0.30 + 0.42 * (0.5 + 0.5 * sin(TIME * motion_speed * 1.6))), tower_surface_mode);
 	}
 }
 

@@ -375,9 +375,9 @@ func _ready() -> void:
 			"names": {"zh_CN": "熔岩", "en": "MAGMA"},
 			"use_pattern_shader": true,
 			"palette": [
-				Color(0.04, 0.015, 0.012), Color(0.09, 0.025, 0.015),
-				Color(0.16, 0.04, 0.018), Color(0.02, 0.008, 0.008),
-				Color(0.10, 0.025, 0.012), Color(1.0, 0.38, 0.05),
+				Color(0.22, 0.020, 0.015), Color(0.42, 0.030, 0.018),
+				Color(0.72, 0.045, 0.018), Color(0.10, 0.008, 0.008),
+				Color(0.55, 0.040, 0.015), Color(1.0, 0.88, 0.20),
 			],
 			"pattern_scale": 3.2,
 			"pattern_strength": 1.0,
@@ -387,8 +387,8 @@ func _ready() -> void:
 			"opacity": 1.0,
 			"motion_speed": 0.85,
 			"base_tint": Color(1, 1, 1, 1),
-			"pattern_color": Color(1.0, 0.38, 0.05),
-			"accent_color": Color(0.18, 0.02, 0.01),
+			"pattern_color": Color(1.0, 0.88, 0.20),
+			"accent_color": Color(0.22, 0.02, 0.015),
 		},
 		{
 			"id": "galaxy",
