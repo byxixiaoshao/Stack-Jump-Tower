@@ -16,8 +16,17 @@ const SCORE_RECOVERY_FACTOR: float = 100.0
 const SCORE_RECOVERY_VERSION: int = 5
 const SCORE_REPAIR_FLAG: String = "score_repair_v1"
 const SCORE_CORRUPTION_FACTOR: int = 100
-const RATING_BLOCK_REFERENCE: float = 25.0
-const RATING_TIME_REFERENCE: float = 60.0
+const RATING_BLOCK_REFERENCE: float = 60.0
+const RATING_TIME_REFERENCE: float = 120.0
+const RATING_QUALITY_REFERENCE: float = 8.0
+const RATING_BLOCK_EXPONENT: float = 0.25
+const RATING_TIME_EXPONENT: float = 0.12
+const RATING_BLOCK_MIN: float = 0.60
+const RATING_BLOCK_MAX: float = 1.35
+const RATING_TIME_MIN: float = 0.75
+const RATING_TIME_MAX: float = 1.25
+const RATING_QUALITY_MIN: float = 0.70
+const RATING_QUALITY_MAX: float = 1.25
 const RATING_SCALE: float = 2.1
 const RATING_MIN: float = 0.01
 
@@ -89,6 +98,7 @@ func load_data() -> void:
 			if slot_run is Dictionary:
 				changed = migrate_run(slot_run) or changed
 	changed = _refresh_special_slots(data.get("runs", [])) or changed
+	changed = refresh_ratings() or changed
 	var loaded_career: Variant = loaded.get("career", {})
 	if loaded_version < VERSION or needs_score_repair or not (loaded_career is Dictionary):
 		data["career"] = build_career_from_runs()
@@ -104,18 +114,52 @@ func load_data() -> void:
 func calculate_rating(score: int, blocks_count: int, duration_ms: int) -> int:
 	var safe_score: float = maxf(float(score), 0.0)
 	var score_pressure: float = log(1.0 + safe_score)
+	var safe_blocks: float = maxf(float(blocks_count), 1.0)
 	var block_factor: float = clampf(
-		pow(RATING_BLOCK_REFERENCE / maxf(float(blocks_count), 1.0), 0.20),
-		0.80,
-		1.25
+		pow(safe_blocks / RATING_BLOCK_REFERENCE, RATING_BLOCK_EXPONENT),
+		RATING_BLOCK_MIN,
+		RATING_BLOCK_MAX
 	)
 	var time_seconds: float = maxf(float(duration_ms) / 1000.0, 1.0)
 	var time_factor: float = clampf(
-		pow(RATING_TIME_REFERENCE / time_seconds, 0.15),
-		0.80,
-		1.25
+		pow(time_seconds / RATING_TIME_REFERENCE, RATING_TIME_EXPONENT),
+		RATING_TIME_MIN,
+		RATING_TIME_MAX
 	)
-	return int(round(maxf(RATING_MIN, RATING_SCALE * score_pressure * score_pressure * block_factor * time_factor)))
+	var quality_factor: float = clampf(
+		(safe_score / safe_blocks) / RATING_QUALITY_REFERENCE,
+		RATING_QUALITY_MIN,
+		RATING_QUALITY_MAX
+	)
+	return int(round(maxf(RATING_MIN, RATING_SCALE * score_pressure * score_pressure * block_factor * time_factor * quality_factor)))
+
+
+func refresh_ratings() -> bool:
+	var changed := false
+	var runs: Variant = data.get("runs", [])
+	if runs is Array:
+		for entry in runs:
+			if entry is Dictionary:
+				changed = _refresh_run_rating(entry) or changed
+	var specials: Variant = data.get("special", {})
+	if specials is Dictionary:
+		for slot_id in (specials as Dictionary):
+			var run: Variant = (specials as Dictionary).get(slot_id, {})
+			if run is Dictionary:
+				changed = _refresh_run_rating(run) or changed
+	return changed
+
+
+func _refresh_run_rating(run: Dictionary) -> bool:
+	var rating: int = calculate_rating(
+		maxi(int(run.get("score", 0)), 0),
+		_run_block_count(run),
+		int(run.get("duration_ms", 0))
+	)
+	if int(run.get("rating", -1)) == rating:
+		return false
+	run["rating"] = rating
+	return true
 
 
 func recover_score_value(value: Variant) -> int:
@@ -569,6 +613,7 @@ func apply_remote_data(remote: Dictionary) -> void:
 	if not bool(data.get(SCORE_REPAIR_FLAG, false)):
 		repair_corrupted_scores()
 		data[SCORE_REPAIR_FLAG] = true
+	refresh_ratings()
 	_refresh_special_slots(data.get("runs", []))
 	_refresh_best_run(data.get("runs", []))
 	if not has_remote_career:

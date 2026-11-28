@@ -39,7 +39,7 @@ The charge bar shows a narrow bright perfect band and a wider faint segmented re
 - 15 procedural toon-style block skins.
 - Simplified Chinese and English localization; game language follows the system locale when possible.
 - Main-menu settings panel with low / medium / high graphics quality for mobile performance.
-- A slow, unbounded run rating that starts from 0.01 and grows logarithmically.
+- An unbounded run rating starting from 0.01: logarithmic score scaled by run length, endurance, and points-per-block efficiency; old records are recalculated with the current formula on load.
 - Four local achievements viewable from the main menu, with a non-blocking top-right unlock toast.
 - A procedural panorama sky that shifts into a star field from 200 to 240 stacked blocks; replaying and panning the camera upward fades the same sky in.
 - No ads, leaderboards, accounts, analytics, or network services.

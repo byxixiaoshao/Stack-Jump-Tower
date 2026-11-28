@@ -57,7 +57,7 @@ English jam submission copy, controls, AI disclosure, and licenses are in [JAM_S
 - 主要语言：GDScript、Godot Shader Language
 - 目标平台：Android；也支持 Godot 桌面运行调试
 - 本地化：简体中文 / 英文
-- 综合评分：从 `0.01` 起步、无上限，按对数压低增长；旧记录加载时重算。
+- 综合评分：从 `0.01` 起步、无上限；以对数分数为主体，叠加块数、坚持时长和场均得分系数，兼顾当局规模与效率；旧记录加载时按当前公式重算。
 
 ## 目录结构
 
