@@ -214,7 +214,7 @@ func _repair_run_score(run: Dictionary) -> bool:
 			break
 		factor *= SCORE_CORRUPTION_FACTOR
 		for i in range(gains.size()):
-			gains[i] = int(gains[i]) / SCORE_CORRUPTION_FACTOR
+			gains[i] = floori(float(int(gains[i])) / float(SCORE_CORRUPTION_FACTOR))
 		passes += 1
 	if factor == 1:
 		return false
