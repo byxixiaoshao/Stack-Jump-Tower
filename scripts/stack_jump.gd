@@ -30,7 +30,6 @@ const BLOCK_HEIGHT: float = 0.6
 const MIN_JUMP: float = 2.4
 const MAX_JUMP: float = 4.2
 const CHARGE_SECONDS: float = 1.75
-const CHARGE_STEPS: int = 10
 const FLIGHT_SECONDS: float = 0.68
 const PERFECT_DISTANCE: float = 0.20
 const PERFECT_FLOOR: float = 0.055
@@ -675,18 +674,8 @@ func get_distance_pressure_for(distance: float) -> float:
 	return clampf(inverse_lerp(MIN_JUMP, MAX_JUMP, distance), 0.0, 1.0)
 
 
-func charge_step_for_value(value: float) -> int:
-	var scaled: float = clampf(value, 0.0, 1.0) * float(CHARGE_STEPS)
-	return clampi(int(floor(scaled)), 0, CHARGE_STEPS - 1)
-
-
-func charge_step_center(step_index: int) -> float:
-	var safe_index: int = clampi(step_index, 0, CHARGE_STEPS - 1)
-	return (float(safe_index) + 0.5) / float(CHARGE_STEPS)
-
-
 func get_required_charge(distance: float) -> float:
-	return charge_step_center(charge_step_for_value(get_distance_pressure_for(distance)))
+	return get_distance_pressure_for(distance)
 
 
 func get_difficulty_pressure() -> float:
@@ -707,18 +696,16 @@ func get_perfect_window(distance: float) -> float:
 	var distance_pressure: float = get_distance_pressure_for(distance)
 	var distance_factor: float = lerpf(NEAR_WINDOW_BONUS, FAR_WINDOW_PENALTY, distance_pressure)
 	var difficulty_factor: float = lerpf(1.0, DIFFICULTY_WINDOW_TIGHTEN, get_difficulty_pressure())
-	var computed_window: float = maxf(
+	return maxf(
 		PERFECT_FLOOR * difficulty_factor,
 		PERFECT_DISTANCE * clampf(support_size / 2.4, 0.65, 1.0) * distance_factor * difficulty_factor
 	)
-	var absolute_limit: float = maxf(0.0, support_size - FAIL_OVERLAP)
-	return minf(computed_window, absolute_limit)
 
 
 func update_charge_marker() -> void:
 	var target_distance: float = get_launch_distance()
 	var required_charge: float = get_required_charge(target_distance)
-	var half_window: float = 0.5 / float(CHARGE_STEPS)
+	var half_window: float = maxf(get_perfect_window(target_distance) / maxf(MAX_JUMP - MIN_JUMP, 0.001), 0.006)
 	ui.call("set_charge_marker", required_charge, half_window)
 
 
@@ -1049,8 +1036,7 @@ func launch_block() -> void:
 	flight_start = launcher_block.global_position
 	var axis := get_platform_axis(active_platform_index)
 	fly_dir = Vector3(-axis.x, 0.0, -axis.y)
-	var charge_step: int = charge_step_for_value(power)
-	var distance: float = lerp(MIN_JUMP, MAX_JUMP, charge_step_center(charge_step))
+	var distance: float = lerp(MIN_JUMP, MAX_JUMP, power)
 	flight_distance = distance
 	flight_end = flight_start + fly_dir * distance
 	flight_end.y = top_center.y + BLOCK_HEIGHT
@@ -1084,15 +1070,14 @@ func resolve_landing() -> void:
 	var support_size: float = minf(top_size.x, top_size.z)
 	var offset_ratio: float = offset_length / maxf(support_size, 0.001)
 	var perfect_window: float = get_perfect_window(flight_distance)
-	var perfect_landing: bool = offset_length < perfect_window
 	var distance_tag: String = tr("feedback.long") if flight_distance >= lerpf(MIN_JUMP, MAX_JUMP, 0.62) else ""
 	var gain: int = 0
 
-	if perfect_landing:
+	if offset_length < perfect_window:
 		perfect_streak += 1
 		gain = mini(perfect_streak + 1, 10)
 		score += gain
-		new_center = Vector3(landing.x, top_center.y + BLOCK_HEIGHT, landing.z)
+		new_center.y = top_center.y + BLOCK_HEIGHT
 		show_feedback(tr("feedback.perfect") % [gain, distance_tag], ACCENT_COLOR)
 	else:
 		perfect_streak = 0
@@ -1116,7 +1101,7 @@ func resolve_landing() -> void:
 		show_feedback(tier_text + distance_tag, tier_color)
 
 	var color: Color = block_palette[(blocks.size() + 1 + color_phase) % block_palette.size()]
-	var landed_perfect: bool = perfect_landing
+	var landed_perfect: bool = offset_length < perfect_window
 	if landed_perfect:
 		perfect_prefix += 1
 		if new_size.x * new_size.z <= SMALL_CONTACT_AREA:
@@ -1139,7 +1124,7 @@ func resolve_landing() -> void:
 	var seam_footprint := Vector2(new_size.x, new_size.z) * clampf(block_span * 1.9, 1.6, 3.0)
 	impact.call("spawn", seam_center, color if landed_perfect else ACCENT_COLOR, landed_perfect, seam_footprint)
 	play_sound("perfect" if landed_perfect else "good", 0.0, randf_range(0.96, 1.04))
-	if not perfect_landing:
+	if offset_length >= perfect_window:
 		debris.call("spawn", landing, new_center, dx, dz, overlap_x, color, top_size, BLOCK_HEIGHT)
 	var placed := make_box(new_size, color)
 	pedestal.add_child(placed)
