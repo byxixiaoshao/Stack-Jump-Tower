@@ -58,6 +58,14 @@ const ACCENT_COLOR := Color(0.36, 0.64, 0.61, 1.0)
 const SURFACE_COLOR := Color(0.42, 0.46, 0.47, 1.0)
 const LANDING_FLASH_SECONDS: float = 0.12
 const MAIN_MENU_SCENE_PATH := "res://scenes/main_menu.tscn"
+const SKY_SHADER_PATH := "res://assets/shaders/starry_sky.gdshader"
+const SKY_STAR_START_BLOCKS: int = 200
+const SKY_STAR_FULL_BLOCKS: int = 240
+const REPLAY_STAR_START_OFFSET: float = 1.5
+const REPLAY_STAR_FULL_OFFSET: float = 6.0
+const INITIAL_TOP_AREA: float = 2.4 * 2.4
+const SMALL_CONTACT_RATIO: float = 0.10
+const SMALL_CONTACT_AREA: float = INITIAL_TOP_AREA * SMALL_CONTACT_RATIO
 
 var state: State = State.IDLE
 var score: int = 0
@@ -79,6 +87,9 @@ var fly_dir := Vector3(0.0, 0.0, -1.0)
 var flight_distance: float = 0.0
 var game_over_at_msec: int = 0
 var perfect_streak: int = 0
+var perfect_prefix: int = 0
+var focus_streak: int = 0
+var max_focus_streak: int = 0
 var revive_used: bool = false
 var revive_pending: bool = false
 
@@ -118,6 +129,8 @@ var launcher_fade_visibles: Array[bool] = []
 var launcher_fade_time: float = 0.0
 var launcher_fade_active: bool = false
 var landing_flashes: Array[Dictionary] = []
+var sky_material: ShaderMaterial = null
+var sky_star_mix: float = 0.0
 
 @onready var ui: CanvasLayer = $UI
 @onready var pause_button: Button = $UI/Header/PauseButton
@@ -194,19 +207,40 @@ func get_transition_flash_color() -> Color:
 
 
 func make_gradient_sky(top_color: Color, bottom_color: Color) -> Sky:
-	var image := Image.create(4, 256, false, Image.FORMAT_RGBA8)
-	for y in range(256):
-		var t := float(y) / 255.0
-		var shaped := clampf(t * 1.6 - 0.3, 0.0, 1.0)
-		var row_color := top_color.lerp(bottom_color, shaped)
-		for x in range(4):
-			image.set_pixel(x, y, row_color)
-	var texture := ImageTexture.create_from_image(image)
-	var sky_material := PanoramaSkyMaterial.new()
-	sky_material.panorama = texture
+	var shader := load(SKY_SHADER_PATH) as Shader
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("sky_top", top_color)
+	material.set_shader_parameter("sky_bottom", bottom_color)
+	material.set_shader_parameter("star_mix", sky_star_mix)
+	sky_material = material
 	var sky := Sky.new()
-	sky.sky_material = sky_material
+	sky.sky_material = material
 	return sky
+
+
+func update_sky_stars() -> void:
+	var block_count: int = all_block_states.size()
+	if replay_mode:
+		block_count = int(replay_run_data.get("blocks_count", block_count))
+	var progress := clampf(
+		float(block_count - SKY_STAR_START_BLOCKS) / float(SKY_STAR_FULL_BLOCKS - SKY_STAR_START_BLOCKS),
+		0.0,
+		1.0
+	)
+	if replay_mode:
+		var upward := maxf(0.0, replay_scroll_offset)
+		var replay_progress := clampf(
+			(upward - REPLAY_STAR_START_OFFSET) / (REPLAY_STAR_FULL_OFFSET - REPLAY_STAR_START_OFFSET),
+			0.0,
+			1.0
+		)
+		progress = maxf(progress, replay_progress)
+	if absf(progress - sky_star_mix) < 0.0001:
+		return
+	sky_star_mix = progress
+	if sky_material != null:
+		sky_material.set_shader_parameter("star_mix", sky_star_mix)
 
 
 func apply_scene_mode() -> void:
@@ -247,6 +281,12 @@ func play_sound(sound_name: String, volume_db: float = 0.0, pitch: float = 1.0) 
 
 func get_run_records() -> Node:
 	return get_node_or_null("/root/RunRecords")
+
+
+func notify_achievement(id: String) -> void:
+	var achievements := get_node_or_null("/root/AchievementManager")
+	if achievements != null:
+		achievements.call("unlock", id)
 
 
 func vec3_data(value: Vector3) -> Dictionary:
@@ -353,6 +393,8 @@ func build_run_finish_data(reason: String = "miss") -> Dictionary:
 		"duration_ms": elapsed_msec,
 		"blocks_count": all_block_states.size(),
 		"perfect_streak": perfect_streak,
+		"perfect_prefix": perfect_prefix,
+		"max_focus_streak": max_focus_streak,
 		"skin_id": current_skin_id(),
 		"color_phase": color_phase,
 		"top_center": vec3_data(top_center),
@@ -647,6 +689,12 @@ func reset_game() -> void:
 	flight_distance = 0.0
 	fall_velocity = 0.0
 	perfect_streak = 0
+	perfect_prefix = 0
+	focus_streak = 0
+	max_focus_streak = 0
+	sky_star_mix = 0.0
+	if sky_material != null:
+		sky_material.set_shader_parameter("star_mix", sky_star_mix)
 
 	settle_phase = SettlePhase.NONE
 	settle_time = 0.0
@@ -844,6 +892,8 @@ func enter_replay(run: Dictionary) -> void:
 	score = int(run.get("score", 0))
 	elapsed_msec = int(run.get("duration_ms", 0))
 	perfect_streak = int(run.get("perfect_streak", 0))
+	perfect_prefix = int(run.get("perfect_prefix", 0))
+	max_focus_streak = int(run.get("max_focus_streak", 0))
 	ui.call("reset", false)
 	ui.call("set_score", score)
 	ui.call("set_time", elapsed_msec)
@@ -977,6 +1027,22 @@ func resolve_landing() -> void:
 
 	var color: Color = block_palette[(blocks.size() + 1 + color_phase) % block_palette.size()]
 	var landed_perfect: bool = offset_length < perfect_window
+	if landed_perfect:
+		perfect_prefix += 1
+		if new_size.x * new_size.z <= SMALL_CONTACT_AREA:
+			focus_streak += 1
+			max_focus_streak = maxi(max_focus_streak, focus_streak)
+		else:
+			focus_streak = 0
+	else:
+		perfect_prefix = 0
+		focus_streak = 0
+	if max_focus_streak >= 30:
+		notify_achievement("extreme_focus")
+	if all_block_states.size() + 1 >= 240:
+		notify_achievement("true_starry_sky")
+	if perfect_prefix >= 100 and elapsed_msec <= 300000:
+		notify_achievement("infinite")
 	var seam_center := Vector3((top_center.x + landing.x) * 0.5, new_center.y - BLOCK_HEIGHT * 0.5, (top_center.z + landing.z) * 0.5)
 	var block_area: float = new_size.x * new_size.z
 	var block_span: float = sqrt(maxf(block_area, 0.01))
@@ -1035,6 +1101,7 @@ func resolve_landing() -> void:
 		"rotation": vec3_data(placed.rotation),
 		"color": color_hex(color)
 	})
+	update_sky_stars()
 
 	top_center = new_center
 	top_size = new_size
@@ -1101,6 +1168,8 @@ func apply_revive() -> void:
 	revive_pending = false
 	flying_block = null
 	perfect_streak = 0
+	perfect_prefix = 0
+	focus_streak = 0
 	charge = 0.0
 	charge_direction = 1.0
 	fall_velocity = 0.0
@@ -1527,6 +1596,7 @@ func _process(delta: float) -> void:
 		pedestal.rotation.y = -lerpf(replay_orbit_from, replay_target_orbit, eased)
 	if state == State.GAME_OVER and not replay_mode and bool(stack_camera.call("has_finished_zoom")):
 		pedestal.rotation.y -= settle_orbit_speed * delta
+	update_sky_stars()
 	stack_camera.call("tick_follow", delta, top_center.y + replay_scroll_offset)
 	stack_camera.call("tick_settle", delta)
 	match state:
