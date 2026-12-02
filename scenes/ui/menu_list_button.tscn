@@ -1,0 +1,47 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/menu_list_button.gd" id="1_script"]
+
+[node name="MenuListButton" type="Button"]
+custom_minimum_size = Vector2(0, 64)
+offset_right = 480.0
+offset_bottom = 64.0
+alignment = 0
+script = ExtResource("1_script")
+
+[node name="Content" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 8.0
+offset_right = -18.0
+offset_bottom = -8.0
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+clip_text = true
+theme_override_font_sizes/font_size = 18
+text = "Title"
+
+[node name="Badge" type="Label" parent="Content"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 13
+text = "BADGE"
+horizontal_alignment = 2
+
+[node name="Subtitle" type="Label" parent="Content"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+clip_text = true
+theme_override_font_sizes/font_size = 14
+text = "Subtitle"
+horizontal_alignment = 2

@@ -1,0 +1,42 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+/output/
+
+# Build artifacts and credentials
+*.apk
+*.aab
+*.keystore
+*.jks
+*.aar
+*.jar
+*.binary
+*.sparsepck
+*.dat
+export_credentials.cfg
+*.pem
+*.p8
+*.key
+*.pfx
+.env
+.env.*
+client_secret*.json
+service-account*.json
+credentials*.json
+google-services.json
+GoogleService-Info.plist
+*.zip
+*.tar.gz
+*.7z
+*.log
+
+# Editor and OS noise
+*.tmp
+*.bak
+*.pyc
+__pycache__/
+.DS_Store
+Thumbs.db
+
+# Local reference snapshot
+/.new/

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+	<title>$GODOT_PROJECT_NAME</title>
+	<style>
+		html, body, #canvas { margin: 0; padding: 0; border: 0; }
+		body { color: white; background-color: black; overflow: hidden; touch-action: none; }
+		#canvas { display: block; }
+		#canvas:focus { outline: none; }
+		#status, #status-splash, #status-progress { position: absolute; left: 0; right: 0; }
+		#status, #status-splash { top: 0; bottom: 0; }
+		#status { background-color: #242424; display: flex; flex-direction: column; justify-content: center; align-items: center; visibility: hidden; }
+		#status-splash { max-height: 100%; max-width: 100%; margin: auto; }
+		#status-progress, #status-notice { display: none; }
+		#status-progress { bottom: 10%; width: 50%; margin: 0 auto; }
+		#status-notice { background-color: #5b3943; border-radius: 0.5rem; border: 1px solid #9b3943; color: #e0e0e0; font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif; line-height: 1.3; margin: 0 2rem; overflow: hidden; padding: 1rem; text-align: center; z-index: 1; }
+		#boot-loader { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: linear-gradient(160deg, #16302e, #0b1718); color: #eafffb; font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif; }
+		#boot-loader .boot-title { font-size: 22px; font-weight: 700; letter-spacing: 0.08em; }
+		#boot-loader .boot-ring { width: 54px; height: 54px; border: 5px solid rgba(234, 255, 251, 0.18); border-top-color: #6ce0c8; border-radius: 50%; animation: boot-spin 0.9s linear infinite; }
+		#boot-loader .boot-bar { width: min(280px, 62vw); height: 8px; border-radius: 99px; overflow: hidden; background: rgba(234, 255, 251, 0.15); }
+		#boot-loader .boot-fill { width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #6ce0c8, #f2d16b); transition: width 0.2s ease; }
+		#boot-loader .boot-text { font-size: 13px; opacity: 0.82; }
+		@keyframes boot-spin { to { transform: rotate(360deg); } }
+	</style>
+	$GODOT_HEAD_INCLUDE
+</head>
+<body>
+	<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+	<noscript>Your browser does not support JavaScript.</noscript>
+	<div id="status">
+		<img id="status-splash" src="$GODOT_SPLASH" alt="">
+		<progress id="status-progress"></progress>
+		<div id="status-notice"></div>
+	</div>
+	<div id="boot-loader">
+		<div class="boot-title">跳跃堆塔</div>
+		<div class="boot-ring"></div>
+		<div class="boot-bar"><div class="boot-fill" id="boot-fill"></div></div>
+		<div class="boot-text" id="boot-text">正在加载游戏…</div>
+	</div>
+	<script src="$GODOT_URL"></script>
+	<script>
+		var GODOT_CONFIG = $GODOT_CONFIG;
+		var bootLoader = document.getElementById("boot-loader");
+		var bootFill = document.getElementById("boot-fill");
+		var bootText = document.getElementById("boot-text");
+		function bootProgress(current, total) {
+			var percent = total > 0 ? Math.min(99, Math.floor(current * 100 / total)) : 0;
+			if (bootFill) bootFill.style.width = percent + "%";
+			if (bootText) bootText.textContent = total > 0 ? ("正在加载游戏… " + percent + "%") : "正在加载游戏…";
+		}
+		function bootHide() {
+			if (bootLoader) bootLoader.style.display = "none";
+		}
+		GODOT_CONFIG.onProgress = bootProgress;
+		var engine = new Engine(GODOT_CONFIG);
+		engine.startGame().then(function() {
+			bootHide();
+			document.getElementById("canvas").focus();
+		}).catch(function(error) {
+			if (bootText) bootText.textContent = "加载失败，请刷新重试";
+			console.error(error);
+		});
+	</script>
+</body>
+</html>

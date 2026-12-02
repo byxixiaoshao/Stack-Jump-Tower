@@ -1,0 +1,79 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
+<!-- Copyright (C) 2026 跳跃堆塔项目作者 -->
+<!-- 本素材按 CC BY-NC-SA 4.0 授权：署名-非商业性使用-相同方式共享。 -->
+<!-- 详见 LICENSE-ASSETS.txt 与 assets/ASSET_LICENSE.md。 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2E4A44"/>
+      <stop offset="1" stop-color="#142321"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="36%" r="58%">
+      <stop offset="0" stop-color="#8FD3C5" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#8FD3C5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="topPaper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DCE8E2"/>
+    </linearGradient>
+    <linearGradient id="leftPaper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#BFD4CC"/>
+      <stop offset="1" stop-color="#8FA9A1"/>
+    </linearGradient>
+    <linearGradient id="rightPaper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8CA79F"/>
+      <stop offset="1" stop-color="#5C7670"/>
+    </linearGradient>
+    <linearGradient id="topMint" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A8E2D5"/>
+      <stop offset="1" stop-color="#5FB4A5"/>
+    </linearGradient>
+    <linearGradient id="leftMint" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#61B2A3"/>
+      <stop offset="1" stop-color="#2F7A6E"/>
+    </linearGradient>
+    <linearGradient id="rightMint" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3F9385"/>
+      <stop offset="1" stop-color="#20584F"/>
+    </linearGradient>
+    <linearGradient id="platformTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3D655D"/>
+      <stop offset="1" stop-color="#24423C"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#glow)"/>
+  <rect x="52" y="52" width="408" height="408" rx="88" fill="none" stroke="#A8D2C8" stroke-opacity="0.22" stroke-width="6"/>
+  <ellipse cx="256" cy="420" rx="154" ry="36" fill="#0B1513" opacity="0.34"/>
+  <path d="M256 360 L410 420 L256 480 L102 420 Z" fill="url(#platformTop)" stroke="#142925" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M102 420 L256 480 L256 496 L102 436 Z" fill="#19302B" stroke="#142925" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M410 420 L256 480 L256 496 L410 436 Z" fill="#223F38" stroke="#142925" stroke-width="6" stroke-linejoin="round"/>
+  <g stroke="#172C27" stroke-width="6" stroke-linejoin="round">
+    <path d="M144 340 L256 386 L256 438 L144 392 Z" fill="url(#leftPaper)"/>
+    <path d="M256 386 L368 340 L368 392 L256 438 Z" fill="url(#rightPaper)"/>
+    <path d="M256 294 L368 340 L256 386 L144 340 Z" fill="url(#topPaper)"/>
+    <path d="M144 288 L256 334 L256 386 L144 340 Z" fill="url(#leftPaper)"/>
+    <path d="M256 334 L368 288 L368 340 L256 386 Z" fill="url(#rightPaper)"/>
+    <path d="M256 242 L368 288 L256 334 L144 288 Z" fill="url(#topPaper)"/>
+    <path d="M144 236 L256 282 L256 334 L144 288 Z" fill="url(#leftPaper)"/>
+    <path d="M256 282 L368 236 L368 288 L256 334 Z" fill="url(#rightPaper)"/>
+    <path d="M256 190 L368 236 L256 282 L144 236 Z" fill="url(#topPaper)"/>
+    <path d="M144 184 L256 230 L256 282 L144 236 Z" fill="url(#leftMint)"/>
+    <path d="M256 230 L368 184 L368 236 L256 282 Z" fill="url(#rightMint)"/>
+    <path d="M256 138 L368 184 L256 230 L144 184 Z" fill="url(#topMint)"/>
+  </g>
+  <g fill="none" stroke="#FFFFFF" stroke-opacity="0.48" stroke-width="5" stroke-linecap="round">
+    <path d="M256 294 L368 340"/>
+    <path d="M256 242 L368 288"/>
+    <path d="M256 190 L368 236"/>
+    <path d="M256 138 L368 184"/>
+  </g>
+  <g stroke="#172C27" stroke-width="6" stroke-linejoin="round">
+    <path d="M228 96 L300 126 L372 96 L300 66 Z" fill="url(#topPaper)"/>
+    <path d="M228 96 L300 126 L300 164 L228 134 Z" fill="url(#leftPaper)"/>
+    <path d="M300 126 L372 96 L372 134 L300 164 Z" fill="url(#rightPaper)"/>
+  </g>
+  <path d="M300 166 V184" stroke="#F6C86B" stroke-width="8" stroke-linecap="round" stroke-dasharray="10 12"/>
+  <circle cx="300" cy="66" r="8" fill="#F6C86B"/>
+  <path d="M360 122 L368 142 L388 150 L368 158 L360 178 L352 158 L332 150 L352 142 Z" fill="#F6C86B" opacity="0.92"/>
+</svg>

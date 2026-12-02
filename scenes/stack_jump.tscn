@@ -1,0 +1,937 @@
+; SPDX-License-Identifier: AGPL-3.0-only
+; Copyright (C) 2026 跳跃堆塔项目作者
+; 本程序为自由软件：可依据 AGPL-3.0 再分发与修改；详见 LICENSE。
+; 代码由 opencode/big-pickle 生成；项目实际开始开发时间：2026-11-27 00:46（本地时间）。
+[gd_scene format=3 uid="uid://qn03qgriyv1a"]
+
+[ext_resource type="Script" uid="uid://clgvgr5ywapnr" path="res://scripts/stack_jump.gd" id="1_stack"]
+[ext_resource type="Script" uid="uid://bmyk7ihad5sne" path="res://scripts/stack_camera.gd" id="2_camera"]
+[ext_resource type="Script" uid="uid://ck5o2swgco3fw" path="res://scripts/stack_platform.gd" id="3_platform"]
+[ext_resource type="Script" uid="uid://2byc5flwovp2" path="res://scripts/stack_ui.gd" id="4_ui"]
+[ext_resource type="Script" uid="uid://ca3e8lre5gmha" path="res://scripts/stack_blur.gd" id="5_blur"]
+[ext_resource type="Script" uid="uid://cdhlkwo7cckr7" path="res://scripts/stack_debris.gd" id="6_debris"]
+[ext_resource type="Script" uid="uid://q4tggn7gnlk0" path="res://scripts/stack_block_factory.gd" id="7_block_factory"]
+[ext_resource type="Script" uid="uid://dmgo6a5a3bwd2" path="res://scripts/stack_impact.gd" id="8_impact"]
+[ext_resource type="Script" uid="uid://ctjvs0y8hhs7m" path="res://scripts/background_towers.gd" id="9_background"]
+
+[sub_resource type="Environment" id="clean_env"]
+background_mode = 1
+background_color = Color(1, 1, 1, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_sky_contribution = 0.0
+ambient_light_energy = 0.27
+tonemap_mode = 4
+tonemap_agx_contrast = 1.86
+ssr_max_steps = 65
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.9703807, 0.9703807, 0.9703807, 1)
+fog_light_energy = 0.77
+fog_density = 0.9025
+fog_sky_affect = 0.0
+fog_height = 25.0
+fog_depth_begin = 38.3
+fog_depth_end = 282.8
+
+[sub_resource type="BoxMesh" id="pedestal_box"]
+size = Vector3(3.2, 0.5, 3.2)
+
+[sub_resource type="BoxMesh" id="base_box"]
+size = Vector3(2.4, 0.6, 2.4)
+
+[sub_resource type="BoxMesh" id="platform_box"]
+size = Vector3(1.8, 0.6, 1.8)
+
+[sub_resource type="BoxMesh" id="unit_box"]
+
+[sub_resource type="Shader" id="blur_shader"]
+code = "shader_type canvas_item;
+render_mode blend_mix;
+uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear;
+uniform float amount = 0.0;
+void fragment() {
+	vec2 px = SCREEN_PIXEL_SIZE * amount;
+	vec4 c = texture(screen_texture, SCREEN_UV) * 0.28;
+	c += texture(screen_texture, SCREEN_UV + vec2(px.x, 0.0)) * 0.12;
+	c += texture(screen_texture, SCREEN_UV + vec2(-px.x, 0.0)) * 0.12;
+	c += texture(screen_texture, SCREEN_UV + vec2(0.0, px.y)) * 0.12;
+	c += texture(screen_texture, SCREEN_UV + vec2(0.0, -px.y)) * 0.12;
+	c += texture(screen_texture, SCREEN_UV + vec2(px.x, px.y)) * 0.06;
+	c += texture(screen_texture, SCREEN_UV + vec2(-px.x, px.y)) * 0.06;
+	c += texture(screen_texture, SCREEN_UV + vec2(px.x, -px.y)) * 0.06;
+	c += texture(screen_texture, SCREEN_UV + vec2(-px.x, -px.y)) * 0.06;
+	COLOR = vec4(c.rgb, 1.0);
+}"
+
+[sub_resource type="ShaderMaterial" id="blur_material"]
+shader = SubResource("blur_shader")
+shader_parameter/amount = 0.0
+
+[sub_resource type="Shader" id="fog_shader"]
+code = "shader_type canvas_item;\nrender_mode blend_mix;\nuniform vec4 fog_color : source_color = vec4(0.60, 0.60, 0.60, 1.0);\nuniform float top_density : hint_range(0.0, 1.0) = 0.95;\nuniform float bottom_density : hint_range(0.0, 1.0) = 0.88;\nuniform float clear_center : hint_range(0.0, 0.8) = 0.14;\nuniform float noise_scale : hint_range(1.0, 20.0) = 4.5;\nuniform float grain_scale : hint_range(20.0, 240.0) = 140.0;\nuniform float drift_speed : hint_range(0.0, 0.4) = 0.055;\nuniform float grain_strength : hint_range(0.0, 1.0) = 0.55;\nvec2 hash22(vec2 p) {\n\tvec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));\n\tp3 += dot(p3, p3.yzx + 33.33);\n\treturn fract((p3.xx + p3.yz) * p3.zy) * 2.0 - 1.0;\n}\nfloat grad_noise(vec2 p) {\n\tvec2 i = floor(p);\n\tvec2 f = fract(p);\n\tvec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);\n\tfloat a = dot(hash22(i), f);\n\tfloat b = dot(hash22(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0));\n\tfloat c = dot(hash22(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0));\n\tfloat d = dot(hash22(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0));\n\treturn mix(mix(a, b, u.x), mix(c, d, u.x), u.y) * 0.7 + 0.5;\n}\nfloat fbm(vec2 p) {\n\tfloat v = 0.0;\n\tfloat a = 0.5;\n\tfor (int i = 0; i < 3; i++) {\n\t\tv += a * grad_noise(p);\n\t\tp = p * 2.03 + 11.7;\n\t\ta *= 0.5;\n\t}\n\treturn v;\n}\nvoid fragment() {\n\tvec2 uv = UV;\n\tfloat aspect = SCREEN_PIXEL_SIZE.y / max(SCREEN_PIXEL_SIZE.x, 0.0001);\n\tfloat t = TIME * drift_speed;\n\tvec2 p = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * (uv * vec2(noise_scale * aspect, noise_scale));\n\tfloat wisp = fbm(p * 0.85 + vec2(t * 0.7, -t * 0.35));\n\tfloat body = grad_noise(p * 2.1 + vec2(-t * 0.45, t * 0.3));\n\tvec2 gp = mat2(vec2(0.72, 0.69), vec2(-0.69, 0.72)) * (uv * vec2(grain_scale * aspect, grain_scale)) + vec2(t * 1.7, -t * 1.1);\n\tfloat grain = grad_noise(gp);\n\tfloat edge = abs(uv.y - 0.5) * 2.0;\n\tfloat band = smoothstep(clear_center, 0.94, edge);\n\tfloat side = smoothstep(0.5, 1.0, abs(uv.x - 0.5) * 2.0);\n\tfloat density = band * mix(bottom_density, top_density, 1.0 - uv.y);\n\tdensity *= mix(0.78, 1.0, wisp);\n\tdensity += band * (body - 0.5) * 0.16;\n\tdensity += band * (grain - 0.5) * grain_strength * 0.12;\n\tdensity *= mix(0.9, 1.0, side);\n\tdensity = clamp(density, 0.0, 0.98);\n\tvec3 tint = clamp(fog_color.rgb * mix(0.94, 1.04, wisp), vec3(0.0), vec3(1.0));\n\tCOLOR = vec4(tint, fog_color.a * density);\n}"
+
+[sub_resource type="ShaderMaterial" id="fog_material"]
+shader = SubResource("fog_shader")
+shader_parameter/fog_color = Color(0.6, 0.6, 0.6, 1)
+shader_parameter/top_density = 0.95
+shader_parameter/bottom_density = 0.88
+shader_parameter/clear_center = 0.14
+shader_parameter/noise_scale = 4.5
+shader_parameter/grain_scale = 140.0
+shader_parameter/drift_speed = 0.055
+shader_parameter/grain_strength = 0.55
+
+[sub_resource type="StyleBoxFlat" id="header_style"]
+bg_color = Color(1, 1, 0.99, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.82, 0.86, 0.85, 0.75)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+
+[sub_resource type="StyleBoxFlat" id="pause_normal"]
+bg_color = Color(1, 1, 1, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.36, 0.64, 0.61, 0.75)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="pause_pressed"]
+bg_color = Color(0.82, 0.89, 0.87, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.36, 0.64, 0.61, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="pause_hover"]
+bg_color = Color(0.9, 0.94, 0.93, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.36, 0.64, 0.61, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxEmpty" id="focus_empty"]
+
+[sub_resource type="StyleBoxFlat" id="charge_style"]
+bg_color = Color(1, 1, 0.99, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.82, 0.86, 0.85, 0.75)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="bar_bg_style"]
+bg_color = Color(0.88, 0.91, 0.9, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.78, 0.83, 0.82, 0.55)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxFlat" id="bar_fill_style"]
+bg_color = Color(0.36, 0.64, 0.61, 1)
+border_color = Color(0.36, 0.64, 0.61, 1)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxFlat" id="hint_style"]
+bg_color = Color(0.16, 0.19, 0.2, 0.84)
+border_color = Color(1, 1, 1, 0.08)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="guide_panel_style"]
+content_margin_left = 24.0
+content_margin_top = 24.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+bg_color = Color(0.98, 0.98, 0.97, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.8, 0.84, 0.83, 1)
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_right = 26
+corner_radius_bottom_left = 26
+
+[sub_resource type="StyleBoxFlat" id="retry_normal"]
+bg_color = Color(0.16, 0.19, 0.2, 1)
+border_color = Color(0.16, 0.19, 0.2, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="retry_pressed"]
+bg_color = Color(0.27, 0.49, 0.47, 1)
+border_color = Color(0.27, 0.49, 0.47, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="retry_hover"]
+bg_color = Color(0.36, 0.64, 0.61, 1)
+border_color = Color(0.36, 0.64, 0.61, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="menu_normal"]
+bg_color = Color(1, 1, 1, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.36, 0.64, 0.61, 0.75)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="menu_pressed"]
+bg_color = Color(0.82, 0.89, 0.87, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.36, 0.64, 0.61, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="menu_hover"]
+bg_color = Color(0.9, 0.94, 0.93, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.36, 0.64, 0.61, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[node name="StackJump" type="Node3D" unique_id=1795627458]
+script = ExtResource("1_stack")
+metadata/_edit_vertical_guides_ = [-656.0]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1113189138]
+environment = SubResource("clean_env")
+
+[node name="Pedestal" type="Node3D" parent="." unique_id=383544587]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Body" type="MeshInstance3D" parent="Pedestal" unique_id=1598688421]
+transform = Transform3D(0.97, 0, 0, 0, 0.97, 0, 0, 0, 0.97, 0, 0, 0)
+mesh = SubResource("pedestal_box")
+
+[node name="TowerBase" type="Node3D" parent="Pedestal" unique_id=884652852]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+
+[node name="Body" type="MeshInstance3D" parent="Pedestal/TowerBase" unique_id=1513400737]
+transform = Transform3D(0.97, 0, 0, 0, 0.97, 0, 0, 0, 0.97, 0, 0, 0)
+mesh = SubResource("base_box")
+
+[node name="Sun" type="DirectionalLight3D" parent="Pedestal" unique_id=581531838]
+transform = Transform3D(-0.93667215, 0.26025486, -0.23433451, 0, 0.66913056, 0.7431449, 0.35020742, 0.6960831, -0.626756, 0, 0.5, 0)
+light_color = Color(1, 0.99, 0.96, 1)
+light_energy = 1.05
+shadow_enabled = true
+shadow_reverse_cull_face = true
+shadow_opacity = 0.73
+shadow_blur = 7.487
+
+[node name="LauncherPlatformLeft" type="Node3D" parent="Pedestal" unique_id=965987454]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -3.2)
+script = ExtResource("3_platform")
+
+[node name="PlatformBody" type="MeshInstance3D" parent="Pedestal/LauncherPlatformLeft" unique_id=1761515921]
+transform = Transform3D(0.97, 0, 0, 0, 0.97, 0, 0, 0, 0.97, 0, 0, 0)
+mesh = SubResource("platform_box")
+
+[node name="LauncherPlatformRight" type="Node3D" parent="Pedestal" unique_id=1085609839]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0.5, 0)
+script = ExtResource("3_platform")
+
+[node name="PlatformBody" type="MeshInstance3D" parent="Pedestal/LauncherPlatformRight" unique_id=1804960337]
+transform = Transform3D(0.97, 0, 0, 0, 0.97, 0, 0, 0, 0.97, 0, 0, 0)
+mesh = SubResource("platform_box")
+
+[node name="LauncherBlock" type="Node3D" parent="Pedestal" unique_id=1760191187]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+visible = false
+
+[node name="Body" type="MeshInstance3D" parent="Pedestal/LauncherBlock" unique_id=611074359]
+transform = Transform3D(0.97, 0, 0, 0, 0.97, 0, 0, 0, 0.97, 0, 0, 0)
+visible = false
+mesh = SubResource("unit_box")
+
+[node name="BlockFactory" type="Node3D" parent="." unique_id=1963651281]
+script = ExtResource("7_block_factory")
+
+[node name="DebrisRoot" type="Node3D" parent="." unique_id=2062043777]
+script = ExtResource("6_debris")
+
+[node name="ImpactRoot" type="Node3D" parent="." unique_id=734785041]
+script = ExtResource("8_impact")
+
+[node name="BackgroundTowers" type="Node3D" parent="." unique_id=1846023917]
+script = ExtResource("9_background")
+
+[node name="CameraAnchor" type="Node3D" parent="." unique_id=237144208]
+transform = Transform3D(0.99999994, 0, 0, 0, 0.99999994, 0, 0, 0, 0.99999994, 0, 0, 0)
+script = ExtResource("2_camera")
+
+[node name="Camera3D" type="Camera3D" parent="CameraAnchor" unique_id=944129960]
+transform = Transform3D(0.70710677, 0.1830127, -0.68301266, 0, 0.9659258, 0.25881904, 0.70710677, -0.1830127, 0.68301266, -4, 3.5, 4)
+projection = 1
+current = true
+size = 16.0
+near = 0.1
+far = 250.0
+
+[node name="BlurLayer" type="CanvasLayer" parent="." unique_id=1899987043]
+layer = 5
+
+[node name="BackBufferCopy" type="BackBufferCopy" parent="BlurLayer" unique_id=825792062]
+copy_mode = 2
+
+[node name="BlurRect" type="ColorRect" parent="BlurLayer" unique_id=693575726]
+visible = false
+material = SubResource("blur_material")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_blur")
+max_amount = 4.0
+
+[node name="FogLayer" type="CanvasLayer" parent="."]
+layer = 7
+
+[node name="FogRect" type="ColorRect" parent="FogLayer"]
+material = SubResource("fog_material")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=195000945]
+layer = 10
+script = ExtResource("4_ui")
+
+[node name="Header" type="Panel" parent="UI" unique_id=1678367229]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -328.0
+offset_top = 24.0
+offset_right = 328.0
+offset_bottom = 116.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("header_style")
+
+[node name="TimeCaption" type="Label" parent="UI/Header" unique_id=1627956368]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 10.0
+offset_right = 230.0
+offset_bottom = 34.0
+theme_override_colors/font_color = Color(0.42, 0.46, 0.47, 1)
+theme_override_font_sizes/font_size = 13
+text = "TIME"
+
+[node name="TimeValue" type="Label" parent="UI/Header" unique_id=298218508]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 30.0
+offset_right = 240.0
+offset_bottom = 78.0
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 28
+text = "00:00.000"
+
+[node name="PauseButton" type="Button" parent="UI/Header" unique_id=67906320]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -72.0
+offset_top = 18.0
+offset_right = 72.0
+offset_bottom = 68.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_colors/font_pressed_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_colors/font_hover_color = Color(0.36, 0.64, 0.61, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("pause_normal")
+theme_override_styles/pressed = SubResource("pause_pressed")
+theme_override_styles/hover = SubResource("pause_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "PAUSE"
+
+[node name="ScoreCaption" type="Label" parent="UI/Header" unique_id=1052568895]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -210.0
+offset_top = 12.0
+offset_right = -26.0
+offset_bottom = 34.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.42, 0.46, 0.47, 1)
+theme_override_font_sizes/font_size = 13
+text = "SCORE"
+horizontal_alignment = 2
+
+[node name="ScoreValue" type="Label" parent="UI/Header" unique_id=589395925]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -210.0
+offset_top = 30.0
+offset_right = -26.0
+offset_bottom = 78.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 40
+text = "00"
+horizontal_alignment = 2
+
+[node name="AccentLine" type="ColorRect" parent="UI/Header" unique_id=957854502]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -4.0
+offset_right = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.36, 0.64, 0.61, 1)
+
+[node name="ChargeHud" type="Panel" parent="UI" unique_id=1587775609]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -264.0
+offset_top = -160.0
+offset_right = 264.0
+offset_bottom = -78.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("charge_style")
+
+[node name="ChargeCaption" type="Label" parent="UI/ChargeHud" unique_id=149239142]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 8.0
+offset_right = 170.0
+offset_bottom = 30.0
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 14
+text = "CHARGE"
+
+[node name="ChargeHint" type="Label" parent="UI/ChargeHud" unique_id=1691970362]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -238.0
+offset_top = 9.0
+offset_right = -24.0
+offset_bottom = 30.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.42, 0.46, 0.47, 1)
+theme_override_font_sizes/font_size = 12
+text = "BAND = PERFECT"
+horizontal_alignment = 2
+
+[node name="ChargeBar" type="ProgressBar" parent="UI/ChargeHud" unique_id=457722009]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -48.0
+offset_right = -24.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/background = SubResource("bar_bg_style")
+theme_override_styles/fill = SubResource("bar_fill_style")
+max_value = 1.0
+show_percentage = false
+
+[node name="TierLeftFar" type="ColorRect" parent="UI/ChargeHud/ChargeBar" unique_id=364330221]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36, 0.64, 0.61, 0.10)
+
+[node name="TierLeftMid" type="ColorRect" parent="UI/ChargeHud/ChargeBar" unique_id=364330222]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36, 0.64, 0.61, 0.15)
+
+[node name="TierLeftNear" type="ColorRect" parent="UI/ChargeHud/ChargeBar" unique_id=364330223]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36, 0.64, 0.61, 0.22)
+
+[node name="TierRightNear" type="ColorRect" parent="UI/ChargeHud/ChargeBar" unique_id=364330224]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36, 0.64, 0.61, 0.22)
+
+[node name="TierRightMid" type="ColorRect" parent="UI/ChargeHud/ChargeBar" unique_id=364330225]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36, 0.64, 0.61, 0.15)
+
+[node name="TierRightFar" type="ColorRect" parent="UI/ChargeHud/ChargeBar" unique_id=364330226]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36, 0.64, 0.61, 0.10)
+
+[node name="ChargeMarker" type="ColorRect" parent="UI/ChargeHud/ChargeBar" unique_id=364330220]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36, 0.64, 0.61, 0.42)
+
+[node name="PerfectStartTop" type="Label" parent="UI/ChargeHud/ChargeBar" unique_id=987012715]
+layout_mode = 1
+offset_left = -10.0
+offset_top = -18.0
+offset_right = 10.0
+offset_bottom = -2.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.11, 0.42, 0.39, 1)
+theme_override_font_sizes/font_size = 14
+text = "▼"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PerfectEndTop" type="Label" parent="UI/ChargeHud/ChargeBar" unique_id=1408259357]
+layout_mode = 1
+offset_left = -10.0
+offset_top = -18.0
+offset_right = 10.0
+offset_bottom = -2.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.11, 0.42, 0.39, 1)
+theme_override_font_sizes/font_size = 14
+text = "▼"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PerfectStartBottom" type="Label" parent="UI/ChargeHud/ChargeBar" unique_id=171102809]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -10.0
+offset_top = 2.0
+offset_right = 10.0
+offset_bottom = 18.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.11, 0.42, 0.39, 1)
+theme_override_font_sizes/font_size = 14
+text = "▲"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PerfectEndBottom" type="Label" parent="UI/ChargeHud/ChargeBar" unique_id=82397367]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -10.0
+offset_top = 2.0
+offset_right = 10.0
+offset_bottom = 18.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.11, 0.42, 0.39, 1)
+theme_override_font_sizes/font_size = 14
+text = "▲"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HintBg" type="Panel" parent="UI" unique_id=2021337968]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -62.0
+offset_right = 300.0
+offset_bottom = -18.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("hint_style")
+
+[node name="HintLabel" type="Label" parent="UI/HintBg" unique_id=1865138545]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 8.0
+offset_right = -12.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "HOLD TO CHARGE  ·  RELEASE TO STACK"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="FeedbackLabel" type="Label" parent="UI" unique_id=1445152686]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -156.0
+offset_right = 240.0
+offset_bottom = -72.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.16, 0.19, 0.2, 0.62)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 34
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="GameOverPanel" type="Control" parent="UI" unique_id=886929592]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="RetryButton" type="Button" parent="UI/GameOverPanel" unique_id=1736172339]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -230.0
+offset_top = -210.0
+offset_right = -12.0
+offset_bottom = -142.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("retry_normal")
+theme_override_styles/pressed = SubResource("retry_pressed")
+theme_override_styles/hover = SubResource("retry_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "RETRY"
+
+[node name="MenuButton" type="Button" parent="UI/GameOverPanel" unique_id=1162891541]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -210.0
+offset_right = 230.0
+offset_bottom = -142.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_colors/font_pressed_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("menu_normal")
+theme_override_styles/pressed = SubResource("menu_pressed")
+theme_override_styles/hover = SubResource("menu_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "MAIN MENU"
+
+[node name="RevivePanel" type="Control" parent="UI"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="UI/RevivePanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.08, 0.1, 0.1, 0.62)
+
+[node name="Card" type="Panel" parent="UI/RevivePanel"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -290.0
+offset_top = -210.0
+offset_right = 290.0
+offset_bottom = 170.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+theme_override_styles/panel = SubResource("guide_panel_style")
+
+[node name="Title" type="Label" parent="UI/RevivePanel/Card"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 24.0
+offset_top = 26.0
+offset_right = -24.0
+offset_bottom = 80.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 34
+text = "REVIVE?"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Body" type="Label" parent="UI/RevivePanel/Card"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 28.0
+offset_top = 94.0
+offset_right = -28.0
+offset_bottom = 220.0
+grow_horizontal = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(320, 0)
+theme_override_colors/font_color = Color(0.42, 0.46, 0.47, 1)
+theme_override_font_sizes/font_size = 18
+text = "REVIVE ONCE FOR FREE TO KEEP THE TOWER AND SCORE. THIS RUN WILL NOT COUNT FOR YOUR BEST SCORE."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ReviveButton" type="Button" parent="UI/RevivePanel/Card"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -230.0
+offset_top = -170.0
+offset_right = 230.0
+offset_bottom = -108.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_colors/font_pressed_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("menu_normal")
+theme_override_styles/pressed = SubResource("menu_pressed")
+theme_override_styles/hover = SubResource("menu_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "REVIVE FREE"
+
+[node name="DeclineButton" type="Button" parent="UI/RevivePanel/Card"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -230.0
+offset_top = -98.0
+offset_right = 230.0
+offset_bottom = -36.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("retry_normal")
+theme_override_styles/pressed = SubResource("retry_pressed")
+theme_override_styles/hover = SubResource("retry_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "END RUN"
+
+[node name="TutorialPanel" type="Control" parent="UI" unique_id=404694711]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="UI/TutorialPanel" unique_id=16528837]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.1, 0.1, 0.62)
+
+[node name="Card" type="Panel" parent="UI/TutorialPanel" unique_id=2139918143]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -280.0
+offset_right = 300.0
+offset_bottom = 280.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("header_style")
+
+[node name="Title" type="Label" parent="UI/TutorialPanel/Card" unique_id=667708741]
+layout_mode = 1
+anchor_right = 1.0
+offset_left = 28.0
+offset_top = 24.0
+offset_right = -28.0
+offset_bottom = 78.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.16, 0.19, 0.2, 1)
+theme_override_font_sizes/font_size = 26
+text = "FIRST RUN"
+
+[node name="Body" type="Label" parent="UI/TutorialPanel/Card" unique_id=1424595316]
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 30.0
+offset_top = 92.0
+offset_right = -30.0
+offset_bottom = -96.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(360, 0)
+theme_override_colors/font_color = Color(0.28, 0.32, 0.33, 1)
+theme_override_font_sizes/font_size = 19
+autowrap_mode = 3
+
+[node name="GotItButton" type="Button" parent="UI/TutorialPanel/Card" unique_id=1428515852]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -140.0
+offset_top = -84.0
+offset_right = 140.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("retry_normal")
+theme_override_styles/pressed = SubResource("retry_pressed")
+theme_override_styles/hover = SubResource("retry_hover")
+theme_override_styles/focus = SubResource("focus_empty")
+text = "GOT IT"
+
+[node name="FlashLayer" type="ColorRect" parent="UI" unique_id=735799065]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

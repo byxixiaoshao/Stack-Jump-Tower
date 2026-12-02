@@ -1,0 +1,32 @@
+; SPDX-License-Identifier: AGPL-3.0-only
+; Copyright (C) 2026 跳跃堆塔项目作者
+; 本程序为自由软件：可依据 AGPL-3.0 再分发与修改；详见 LICENSE。
+; 代码由 opencode/big-pickle 生成；项目实际开始开发时间：2026-11-27 00:46（本地时间）。
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/skins/candy.gdshader" id="1_shader"]
+
+[sub_resource type="BoxMesh" id="unit_box"]
+size = Vector3(1, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="skin_material"]
+shader = ExtResource("1_shader")
+shader_parameter/color_a = Color(0.7832, 0.5104, 0.6512, 1)
+shader_parameter/color_b = Color(0.62, 0.88, 0.98, 1)
+shader_parameter/accent_color = Color(0.38, 0.16, 0.46, 1)
+shader_parameter/detail_color = Color(0.62, 0.88, 0.98, 1)
+shader_parameter/pattern_scale = 4.2
+shader_parameter/pattern_strength = 0.84
+shader_parameter/pattern_rotation = 0
+shader_parameter/pattern_detail = 1.9
+shader_parameter/surface_gloss = 0.78
+shader_parameter/pattern_offset = Vector2(0, 0)
+shader_parameter/block_size = Vector3(2.4, 0.6, 2.4)
+shader_parameter/tower_mode = 1
+shader_parameter/tower_offset = Vector3(0, 0, 0)
+
+[node name="CandyTowerBlock" type="Node3D"]
+
+[node name="Body" type="MeshInstance3D" parent="."]
+mesh = SubResource("unit_box")
+material_override = SubResource("skin_material")
